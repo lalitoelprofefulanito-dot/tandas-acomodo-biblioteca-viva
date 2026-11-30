@@ -1,10 +1,10 @@
 // Tandas de acomodo · Biblioteca Viva — funcionamiento sin internet.
 // Guarda la página y cada portada que se va mostrando.
-const CACHE = 'tandas-bv-2026-11-26-1852-v21';
+const CACHE = 'tandas-bv-2026-11-26-1852-v22';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icons/192.png', './icons/512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'])));
 });
 
 self.addEventListener('activate', e => e.waitUntil(

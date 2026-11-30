@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d4a48">
 <title>Tandas de acomodo · Biblioteca Viva</title>
-<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tandas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -104,6 +109,8 @@ select{min-height:52px;border:2px solid var(--acento);border-radius:12px;padding
 .colores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .colores label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:700;color:var(--suave)}
 .colores input{width:100%;height:52px;border:2px solid var(--acento);border-radius:12px;background:var(--papel);padding:4px}
+.pasos-instalar{margin:6px 0 0;padding-left:1.4em}
+.pasos-instalar li{margin-bottom:6px}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -187,6 +194,27 @@ select{min-height:52px;border:2px solid var(--acento);border-radius:12px;padding
       <label>Líneas y texto secundario<input type="color" id="cLineas"></label>
     </div>
     <p class="ayuda">La app ajusta lo claro u oscuro de cada tono para que el texto se siga leyendo bien en cada tema.</p>
+  </details>
+
+  <details id="instalar">
+    <summary>📲 Instalar en el celular</summary>
+    <p>Así queda un ícono «Tandas» en la pantalla y funciona <strong>sin internet</strong> después de la primera vez.</p>
+    <button id="btnInstalar" class="principal" style="margin-top:10px" hidden>📲 Instalar</button>
+    <p id="yaInstalada" style="margin-top:10px" hidden><strong>✓ Ya la tienes instalada.</strong></p>
+    <div id="avisoIOS" style="margin-top:10px" hidden>
+      <p><strong>En iPhone o iPad</strong> (usa Safari):</p>
+      <ol class="pasos-instalar">
+        <li>Toca el botón <strong>Compartir</strong> (el cuadro con una flecha hacia arriba ⬆️).</li>
+        <li>Desliza y toca <strong>Agregar a pantalla de inicio</strong>.</li>
+        <li>Toca <strong>Agregar</strong>. Aparecerá el ícono «Tandas».</li>
+      </ol>
+    </div>
+    <p class="etq">¿No aparece el botón «Instalar»?</p>
+    <ol class="pasos-instalar">
+      <li><strong>Android (Chrome):</strong> toca el menú <strong>⋮</strong> (tres puntos, arriba a la derecha) y elige <strong>Instalar aplicación</strong> o <strong>Agregar a la pantalla principal</strong>.</li>
+      <li><strong>iPhone (Safari):</strong> Compartir ⬆️ → Agregar a pantalla de inicio.</li>
+      <li>Si nada de eso aparece, puedes seguir usándola desde el navegador.</li>
+    </ol>
   </details>
 </main>
 <div id="aviso" role="status" hidden></div>
@@ -1071,6 +1099,26 @@ async function pantallaEncendida() {
 document.addEventListener('visibilitychange', pantallaEncendida);
 pantallaEncendida();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ───────────── Instalar como app (igual que las demás apps) ─────────────
+   Android/Chrome → botón «Instalar». iPhone/iPad → pasos manuales (Apple no ofrece aviso automático). */
+(() => {
+  const boton = $('btnInstalar'), avisoIOS = $('avisoIOS'), ya = $('yaInstalada');
+  const enModoApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (enModoApp) { ya.hidden = false; return; }
+  if (esIOS) { avisoIOS.hidden = false; return; }
+  let aviso = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; boton.hidden = false; });
+  boton.addEventListener('click', async () => {
+    if (!aviso) return;
+    aviso.prompt();
+    await aviso.userChoice;
+    aviso = null;
+    boton.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { boton.hidden = true; ya.hidden = false; avisar('¡Listo! Ya tienes «Tandas» en tu pantalla de inicio.'); });
+})();
 
 /* ───────────── Apariencia: tema, tono de color y tonos propios ─────────────
    Solo cambia colores; no toca el dictado, la identificación ni la lectura. Se guarda en este celular. */
