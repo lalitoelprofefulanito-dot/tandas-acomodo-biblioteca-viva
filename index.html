@@ -83,6 +83,13 @@ ol{list-style:none;margin:12px 0 0;padding:0}
 #noencontrados h3,.noencontrados h3{margin:0 0 6px;font-size:1.05rem;color:var(--rojo)}
 #noencontrados li,.noencontrados li{font-size:1.15rem;padding:4px 0}
 #noencontrados li.leyendo{outline:4px solid var(--acento);outline-offset:2px;border-radius:8px}
+/* Buscador con autocompletado (como una lista desplegable de Excel en la que se puede escribir) */
+.buscador{margin:10px 0}
+.buscador input{width:100%;min-height:56px;font-size:1.15rem;padding:10px 12px;border:2px solid var(--acento);border-radius:12px;background:var(--papel)}
+.buscador .cuantos{font-size:.9rem;font-weight:700;color:var(--suave);margin:6px 0}
+.buscador .opciones{max-height:70vh;overflow-y:auto;border-radius:10px}
+.buscador .cand{border-color:var(--acento)}
+#noencontrados li .buscador{margin-top:6px}
 #cerrada{font-weight:700;color:var(--verde);margin-top:12px}
 summary{font-weight:800;font-size:1.1rem;color:var(--texto-acento);min-height:44px;display:flex;align-items:center;cursor:pointer}
 .marcas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
@@ -126,6 +133,11 @@ select{min-height:52px;border:2px solid var(--acento);border-radius:12px;padding
     <p id="estadoMic" class="ayuda" role="status" hidden></p>
     <textarea id="dictado" autocapitalize="sentences" placeholder="Enciende el micrófono y di los títulos. Se queda escuchando aunque hagas pausas, hasta que lo apagues.&#10;&#10;Ejemplo: el teléfono desocupado, mate maldición de Lane Smith, la calle del fantasma"></textarea>
     <p class="ayuda">Di los títulos de corrido o sepáralos con «siguiente», «luego», «otro» o una pausa. Justo después de un título puedes decir su autor o su subserie: «… de Manuel Guerrero», «… de pasos de luna». No importa si omites artículos o subtítulos.</p>
+    <div class="buscador" data-modo="insertar">
+      <label class="etq" for="buscaCaptura">¿No lo encuentra al dictar? Escriba parte del título, del autor o el folio:</label>
+      <input id="buscaCaptura" type="search" autocomplete="off" placeholder="Ej.: telas, poppins, gedovius, 2283">
+      <p class="cuantos" aria-live="polite"></p><div class="opciones"></div>
+    </div>
     <button id="identificar" class="principal">Identificar tanda</button>
     <div class="fila-botones">
       <button id="borrar">Borrar texto</button>
@@ -149,6 +161,11 @@ select{min-height:52px;border:2px solid var(--acento);border-radius:12px;padding
     </div>
     <p id="sinVoz" class="ayuda" hidden>Este navegador no puede leer en voz alta. La lista se puede leer en pantalla.</p>
     <label class="ajuste"><input type="checkbox" id="porEstante"><span>Ordenar por estante</span></label>
+    <div class="buscador" data-modo="agregar" id="agregarLibro">
+      <label class="etq" for="buscaAgregar">➕ Agregar un libro a esta tanda escribiendo parte del título, del autor o el folio:</label>
+      <input id="buscaAgregar" type="search" autocomplete="off" placeholder="Escriba y elija de la lista">
+      <p class="cuantos" aria-live="polite"></p><div class="opciones"></div>
+    </div>
     <ol id="lista"></ol>
     <div id="noencontrados" hidden><h3>No encontrados</h3><ol id="listaNo"></ol></div>
     <p id="cerrada" hidden></p>
@@ -434,11 +451,10 @@ function piezasDe(texto) {
 // (los más largos y completos ganan). Después de cada título puede venir su pista (autor o subserie),
 // que deja solo los registros que la cumplen. Devuelve [{dicho, cands, solo, limpio, nota}]:
 // «solo» = el título quedó delimitado por pausas o separadores; «limpio» = en su tramo no sobraron palabras.
-// Los 3 mejores candidatos, más todos los registros que tienen el mismo título que alguno de ellos
-// (varios ejemplares con folio propio: ninguno debe quedar fuera de la lista para elegir).
+// Todos los candidatos (antes se mostraban solo los 3 mejores).
+// Ya no se recorta: se conservan todos los candidatos, del más parecido al menos parecido.
 function recortar(cands) {
-  const claves = new Set(cands.slice(0, 3).map(c => LIBROS[c.i].clave));
-  return cands.filter((c, k) => k < 3 || claves.has(LIBROS[c.i].clave));
+  return cands;
 }
 
 // Verdadero si alguna palabra del título aparece en lo dictado más veces que en el título:
@@ -526,7 +542,7 @@ function partir(piezas) {
 function filaDe({dicho, cands, solo, limpio, nota}) {
   const fila = {dicho, estado: 'no', id: null, cands: [], ubicado: false, nota};
   if (!cands.length) return fila;
-  fila.cands = cands.filter(c => c.q >= cands[0].q - 0.25).map(c => LIBROS[c.i].id);
+  fila.cands = cands.map(c => LIBROS[c.i].id);   // todos, sin límite
   // Si todas las palabras dictadas están tal cual solo en el primer título, no hace falta la ventaja mínima
   // («qué niños tan teatreros» frente a «qué chamacos tan teatreros»).
   const unicoExacto = cands.length > 1 && cands[0].exacto && !cands[1].exacto;
@@ -585,6 +601,76 @@ const portadaHTML = b => b.portada
   : '<div class="sinportada">Sin portada</div>';
 const lugarHTML = b => `<p class="donde">${esc(b.titulo)} <span>— ${b.anaquel} — ${b.entrepano}</span></p>`;
 const datosHTML = b => `<p class="datos">${b.id}${b.autor ? ' · ' + esc(b.autor) : ''}${b.cantidad > 1 ? ` · <b>${b.cantidad} ejemplares</b>` : ''}</p>`;
+
+/* ───────────── Buscador con autocompletado ───────────── */
+// Funciona como una celda de Excel con lista desplegable en la que se puede escribir: cada letra filtra
+// todo el acervo (título, autor o folio) y muestra TODAS las coincidencias, sin límite.
+// Cada palabra escrita debe aparecer en el libro, aunque sea a medias («tel aleg» → «Telas alegres»).
+const TEXTO_BUSQUEDA = LIBROS.map(b => ' ' + [b.clave, palabras(b.autor).join(' '), b.id.toLowerCase().replace('-', ' '), b.id.toLowerCase().replace('-', '')].join(' ') + ' ');
+function buscarLibros(consulta) {
+  const ps = palabras(consulta);
+  if (!ps.length) return {libros: [], aproximado: false};
+  const hallados = [];
+  LIBROS.forEach((b, i) => {
+    const h = TEXTO_BUSQUEDA[i];
+    if (ps.every(p => h.includes(p))) hallados.push({b, inicio: (' ' + b.clave).startsWith(' ' + ps.join(' ')) ? 0 : ps.every(p => h.includes(' ' + p)) ? 1 : 2});
+  });
+  if (hallados.length) {
+    hallados.sort((x, y) => x.inicio - y.inicio || x.b.titulo.localeCompare(y.b.titulo, 'es') || x.b.id.localeCompare(y.b.id));
+    return {libros: hallados.map(x => x.b), aproximado: false};
+  }
+  // Sin coincidencia literal: se usan los parecidos por sonido (errores de dedo o de dictado), también todos.
+  return {libros: candidatos(ps).cands.map(c => LIBROS[c.i]), aproximado: true};
+}
+function buscadorHTML(accion, etiqueta, valor = '') {
+  return `<div class="buscador" data-modo="${accion}"><label class="etq">${esc(etiqueta)}
+    <input type="search" autocomplete="off" placeholder="Parte del título, del autor o el folio" value="${esc(valor)}"></label>
+    <p class="cuantos" aria-live="polite"></p><div class="opciones"></div></div>`;
+}
+function pintarOpciones(caja) {
+  const consulta = caja.querySelector('input').value, {libros, aproximado} = buscarLibros(consulta);
+  const modo = caja.dataset.modo;
+  caja.querySelector('.cuantos').textContent = !palabras(consulta).length ? ''
+    : !libros.length ? 'Ningún libro del acervo se parece a eso.'
+    : `${libros.length} ${libros.length === 1 ? 'libro coincide' : 'libros coinciden'}${aproximado ? ' (por parecido)' : ''}. Toque el correcto:`;
+  caja.querySelector('.opciones').innerHTML = libros.map(b =>
+    `<button class="cand" data-accion="${modo}" data-id="${b.id}">${portadaHTML(b)}<span class="cuerpo">${lugarHTML(b)}${datosHTML(b)}</span></button>`).join('');
+}
+document.addEventListener('input', e => { const caja = e.target.closest('.buscador'); if (caja && e.target.matches('input')) pintarOpciones(caja); });
+// Las teclas Enter no envían nada: solo se elige tocando un libro de la lista.
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.buscador')) e.preventDefault(); });
+
+// En la captura: el título elegido se agrega al dictado, en su propio renglón.
+document.querySelector('.buscador[data-modo="insertar"]').addEventListener('click', e => {
+  const boton = e.target.closest('button[data-id]');
+  if (!boton) return;
+  const caja = boton.closest('.buscador'), b = POR_ID.get(boton.dataset.id), area = $('dictado');
+  area.value = (area.value.trim() ? area.value.replace(/\s*$/, '') + '\n' : '') + b.titulo + '\n';
+  caja.querySelector('input').value = ''; pintarOpciones(caja);
+  avisar(`Se agregó «${b.titulo}» al dictado.`);
+});
+// En el resultado: el libro elegido se agrega como un renglón más de la tanda.
+$('agregarLibro').addEventListener('click', e => {
+  const boton = e.target.closest('button[data-id]');
+  if (!boton) return;
+  const tanda = tandaActual();
+  if (!tanda || tanda.fin) return;
+  const b = POR_ID.get(boton.dataset.id);
+  tanda.filas.push({dicho: `(escrito) ${b.titulo}`, estado: 'ok', id: b.id, cands: [b.id], ubicado: false, nota: ''});
+  $('buscaAgregar').value = ''; pintarOpciones($('agregarLibro'));
+  detenerLectura(); guardarMemoria(); pintar();
+  avisar(`Se agregó ${b.id} «${b.titulo}» a la tanda.`);
+  exportarSiListo();
+});
+// En «No encontrados»: el libro elegido sustituye al renglón no encontrado.
+$('listaNo').addEventListener('click', e => {
+  const boton = e.target.closest('button[data-id]');
+  if (!boton) return;
+  const tanda = tandaActual(), f = tanda.filas[+boton.closest('li[data-n]').dataset.n];
+  Object.assign(f, {estado: 'ok', id: boton.dataset.id, cands: [boton.dataset.id]});
+  detenerLectura(); guardarMemoria(); pintar();
+  exportarSiListo();
+});
 
 /* ───────────── Excel de etiquetas (folios en el orden de la pila: del último dictado al primero) ───────────── */
 const TABLA_CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -680,6 +766,7 @@ function filaHTML(tanda, f) {
     return `<li class="fila duda" data-n="${n}">
       <p>Dictaste «${esc(f.dicho)}». ${f.nota ? esc(f.nota) + ' ' : ''}${iguales ? `Hay ${libros.length} registros con este título. ` : ''}Toca el libro correcto:</p>
       ${libros.map(b => `<button class="cand" data-accion="elegir" data-id="${b.id}">${portadaHTML(b)}<span class="cuerpo">${lugarHTML(b)}${datosHTML(b)}</span></button>`).join('')}
+      ${buscadorHTML('elegir', 'Si no está aquí, escriba para buscar en todo el acervo:')}
       <button class="cand ninguno" data-accion="ninguno">Ninguno de estos</button></li>`;
   }
   const b = POR_ID.get(f.id);
@@ -720,7 +807,9 @@ function pintar() {
     $('etiquetas').hidden = hayDudas(tanda);
     const etiquetas = totalEtiquetas(renglonesDeEtiquetas(tanda));
     $('etiquetas').textContent = `📄 Descargar Excel de etiquetas (${etiquetas} ${etiquetas === 1 ? 'etiqueta' : 'etiquetas'})`;
-    $('listaNo').innerHTML = no.slice().reverse().map(f => `<li data-n="${tanda.filas.indexOf(f)}">«${esc(f.dicho)}»</li>`).join('');
+    $('listaNo').innerHTML = no.slice().reverse().map(f => `<li data-n="${tanda.filas.indexOf(f)}">«${esc(f.dicho)}»${tanda.fin ? '' : buscadorHTML('elegir', 'Búsquelo escribiendo:', f.dicho)}</li>`).join('');
+    $('listaNo').querySelectorAll('.buscador').forEach(pintarOpciones);
+    $('agregarLibro').hidden = !!tanda.fin;
     const ubicados = tanda.filas.filter(f => f.ubicado).length;
     $('cerrada').hidden = !tanda.fin;
     if (tanda.fin) $('cerrada').textContent = `Tanda acomodada el ${fechaHora(tanda.fin)}: ${ubicados} ${ubicados === 1 ? 'libro' : 'libros'} en ${duracion(tanda.fin - tanda.inicio)}.`;
