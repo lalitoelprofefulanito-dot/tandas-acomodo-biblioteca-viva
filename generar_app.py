@@ -213,7 +213,7 @@ def main():
         if datos["id"] not in acomodo:
             sin_acomodo.append(datos["id"])
         acervo.append([datos["id"], datos["titulo"], datos["autor"], datos["cantidad"], datos["anaquel"],
-                       datos["entrepano"], orden, "" if donde == "En anaquel" else donde,
+                       datos["entrepano"], orden, "" if donde.startswith("En anaquel") else donde,
                        1 if datos["id"] in con_portada else 0, datos["subserie"]])
     acervo.sort(key=lambda libro_: libro_[0])
 
