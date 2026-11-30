@@ -11,7 +11,7 @@ Hay **dos micrófonos que se turnan**:
 
 1. **Micrófono de la tanda** (botón «🎤 Encender micrófono»): escribe los títulos. Se queda escuchando aunque hagas pausas. Mientras está encendido, todo lo que dices es un título, **salvo estas órdenes dichas solas**:
    «borra el último título», «identifica la tanda», «lee la tanda», «apaga el micrófono», «terminar dictado». Ya no escribe lo que la propia app lee en voz alta.
-2. **Control por voz** (micrófono flotante, abajo a la derecha): el **motor común Voz Accesible 2.4**, el mismo de Organizatones, NoteKiebres, Vozcalizador, EVAU y El cajero. Entiende «dicta la tanda», «identifica la tanda», «lee la tanda», «borra el último título», «descarga el Excel», «toca borrar texto» (pide confirmar), «baja la pantalla», «calla», «espera», «ayuda». Al encender el micrófono de la tanda, el control por voz espera; al apagarlo, vuelve a escuchar.
+2. **Control por voz** (micrófono flotante, abajo a la derecha): el **motor común Voz Accesible 2.5**, el mismo de Organizatones, NoteKiebres, Vozcalizador, EVAU y El cajero. Entiende «dicta la tanda», «identifica la tanda», «lee la tanda», «borra el último título», «descarga el Excel», «toca borrar texto» (pide confirmar), «baja la pantalla», «calla», «espera», «ayuda». Al encender el micrófono de la tanda, el control por voz espera; al apagarlo, vuelve a escuchar. Desde la 2.5 (30/11/2026): no obedece negaciones («no borres…»), explica en vez de ejecutar las preguntas «¿cómo puedo…?», y «háblame» lee los avisos en voz alta.
 
 La ventana «Órdenes de voz» se titula «Órdenes de voz de Tandas de acomodo» y solo muestra lo que se puede decir en esta app.
 

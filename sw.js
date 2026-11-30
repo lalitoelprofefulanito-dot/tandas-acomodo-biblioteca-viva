@@ -1,6 +1,6 @@
 // Tandas de acomodo · Biblioteca Viva — funcionamiento sin internet.
 // Guarda la página y cada portada que se va mostrando.
-const CACHE = 'tandas-bv-voz-7a3e3d4b40';
+const CACHE = 'tandas-bv-voz-ea746302a8';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
