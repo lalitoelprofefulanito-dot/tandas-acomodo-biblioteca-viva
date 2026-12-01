@@ -80,6 +80,13 @@ ol{list-style:none;margin:12px 0 0;padding:0}
 .cand{display:flex;gap:10px;width:100%;text-align:left;align-items:center;margin-bottom:8px;border-color:var(--duda);color:var(--tinta);font-weight:400}
 .cand .donde{font-size:1.1rem}
 .cand.ninguno{justify-content:center;font-weight:700;color:var(--duda)}
+.mas-opciones{margin:2px 0 8px;border:0;padding:0;background:none;box-shadow:none}
+.mas-opciones>summary{justify-content:center;gap:8px;min-height:52px;border:2px dashed var(--duda);border-radius:12px;padding:8px 12px;color:var(--duda);background:var(--papel);list-style:none}
+.mas-opciones>summary::-webkit-details-marker{display:none}
+.mas-opciones>summary::before{content:'▼'}
+.mas-opciones[open]>summary::before{content:'▲'}
+.mas-opciones[open]>summary{margin-bottom:8px}
+.buscador .mas-opciones>summary{border-color:var(--acento);color:var(--texto-acento)}
 #noencontrados,.noencontrados{margin-top:14px;border:2px dashed var(--rojo);border-radius:12px;padding:12px}
 #noencontrados h3,.noencontrados h3{margin:0 0 6px;font-size:1.05rem;color:var(--rojo)}
 #noencontrados li,.noencontrados li{font-size:1.15rem;padding:4px 0}
@@ -675,6 +682,18 @@ function buscarLibros(consulta) {
   // Sin coincidencia literal: se usan los parecidos por sonido (errores de dedo o de dictado), también todos.
   return {libros: candidatos(ps).cands.map(c => LIBROS[c.i]), aproximado: true};
 }
+// Muestra a la vista solo las 3 opciones más parecidas (ya vienen ordenadas: primero las que comparten
+// más palabras y letras con lo dictado). Las demás quedan guardadas en un desplegable «Ver N opciones más».
+const OPCIONES_A_LA_VISTA = 3;
+const botonCand = (b, accion) => `<button class="cand" data-accion="${accion}" data-id="${b.id}">${portadaHTML(b)}<span class="cuerpo">${lugarHTML(b)}${datosHTML(b)}</span></button>`;
+function opcionesPlegadas(libros, accion, extra = '') {
+  const vista = libros.slice(0, OPCIONES_A_LA_VISTA), resto = libros.slice(OPCIONES_A_LA_VISTA);
+  const rotulo = resto.length
+    ? `Ver ${resto.length} ${resto.length === 1 ? 'opción más' : 'opciones más'}${extra ? ' o buscar otro' : ''}`
+    : 'Buscar otro libro';
+  return vista.map(b => botonCand(b, accion)).join('')
+    + (resto.length || extra ? `<details class="mas-opciones"><summary>${rotulo}</summary>${resto.map(b => botonCand(b, accion)).join('')}${extra}</details>` : '');
+}
 function buscadorHTML(accion, etiqueta, valor = '') {
   return `<div class="buscador" data-modo="${accion}"><label class="etq">${esc(etiqueta)}
     <input type="search" autocomplete="off" placeholder="Parte del título, del autor o el folio" value="${esc(valor)}"></label>
@@ -686,8 +705,7 @@ function pintarOpciones(caja) {
   caja.querySelector('.cuantos').textContent = !palabras(consulta).length ? ''
     : !libros.length ? 'Ningún libro del acervo se parece a eso.'
     : `${libros.length} ${libros.length === 1 ? 'libro coincide' : 'libros coinciden'}${aproximado ? ' (por parecido)' : ''}. Toque el correcto:`;
-  caja.querySelector('.opciones').innerHTML = libros.map(b =>
-    `<button class="cand" data-accion="${modo}" data-id="${b.id}">${portadaHTML(b)}<span class="cuerpo">${lugarHTML(b)}${datosHTML(b)}</span></button>`).join('');
+  caja.querySelector('.opciones').innerHTML = opcionesPlegadas(libros, modo);
 }
 document.addEventListener('input', e => { const caja = e.target.closest('.buscador'); if (caja && e.target.matches('input')) pintarOpciones(caja); });
 // Las teclas Enter no envían nada: solo se elige tocando un libro de la lista.
@@ -821,8 +839,7 @@ function filaHTML(tanda, f) {
     const iguales = libros.length > 1 && libros.every(b => b.clave === libros[0].clave);
     return `<li class="fila duda" data-n="${n}">
       <p>Dictaste «${esc(f.dicho)}». ${f.nota ? esc(f.nota) + ' ' : ''}${iguales ? `Hay ${libros.length} registros con este título. ` : ''}Toca el libro correcto:</p>
-      ${libros.map(b => `<button class="cand" data-accion="elegir" data-id="${b.id}">${portadaHTML(b)}<span class="cuerpo">${lugarHTML(b)}${datosHTML(b)}</span></button>`).join('')}
-      ${buscadorHTML('elegir', 'Si no está aquí, escriba para buscar en todo el acervo:')}
+      ${opcionesPlegadas(libros, 'elegir', buscadorHTML('elegir', 'Si no está aquí, escriba para buscar en todo el acervo:'))}
       <button class="cand ninguno" data-accion="ninguno">Ninguno de estos</button></li>`;
   }
   const b = POR_ID.get(f.id);
