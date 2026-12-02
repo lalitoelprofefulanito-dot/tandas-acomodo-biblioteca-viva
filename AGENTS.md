@@ -19,7 +19,7 @@ R6. Letra grande y legible, sin colores pastel ni gris claro.
 
 ## Nunca
 - Editar `tests/casos.md` sin la marca `[pruebas-aprobadas]`.
-- Cambios de más de 400 líneas en un paso; un cambio por petición.
+- Cambios de más de 400 líneas en un paso; un cambio por petición. Excepción: Eduardo puede aprobar un cambio grande (p. ej. una actualización del motor de voz) con la marca `[cambio-grande-aprobado]` en el título al integrarlo; la IA nunca escribe esa marca.
 - Inventar ubicaciones: si un folio no tiene ubicación, se dice «sin ubicación».
 
 ## Trabajo con varias IA
