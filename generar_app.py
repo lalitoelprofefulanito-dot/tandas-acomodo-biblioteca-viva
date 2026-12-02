@@ -35,7 +35,7 @@ LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v22"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v26"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -213,7 +213,7 @@ def main():
         if datos["id"] not in acomodo:
             sin_acomodo.append(datos["id"])
         acervo.append([datos["id"], datos["titulo"], datos["autor"], datos["cantidad"], datos["anaquel"],
-                       datos["entrepano"], orden, "" if donde == "En anaquel" else donde,
+                       datos["entrepano"], orden, "" if donde.startswith("En anaquel") else donde,
                        1 if datos["id"] in con_portada else 0, datos["subserie"]])
     acervo.sort(key=lambda libro_: libro_[0])
 
