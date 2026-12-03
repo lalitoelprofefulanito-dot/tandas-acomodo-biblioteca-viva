@@ -3,7 +3,7 @@
 
 - Fecha y quién trabajó: 03/12/2026 · Claude
 - Qué se pidió: congruencia con el Registro 2026-12-03 (páginas legales de BV-2328 y BV-2329, procedencia de BV-2330, BV-0953 con 2 ejemplares, BV-0146 con 2 ejemplares, BV-0773 devuelto).
-- Qué se cambió: solo datos (generar_app.py con Registro_Acervo_BibliotecaViva_2026-12-03_h.xlsx). BV-0146: cantidad 2; BV-0953 y BV-1575: cantidad 1 (corrección de Eduardo, 09:45; BV-0953 está en el aula de 5.° A); BV-0773 sin aviso de préstamo; portada BV-2265 tomada del Registro vigente. Sin cambios de código; VERSION_APP igual.
+- Qué se cambió: solo datos (generar_app.py con Registro_Acervo_BibliotecaViva_2026-12-03_i.xlsx). BV-0146: cantidad 2; BV-0953 y BV-1575: cantidad 1 (corrección de Eduardo, 09:45; BV-0953 está en el aula de 5.° A); BV-0773 sin aviso de préstamo; portada BV-2265 tomada del Registro vigente. Sin cambios de código; VERSION_APP igual.
 - Pendiente: probar en el celular dictar una tanda con el micrófono flotante. BV-0953 trae en el Registro la portada de BV-0946 (falta foto de su portada).
 - Qué NO tocar: el bloque DATOS a mano (lo escribe generar_app.py).
 - Sesión anterior (01/12/2026): voz 2.5.1 (PR #2), AGENTS.md y tests/casos.md oficiales; «Al sol solito» en su anaquel original.
