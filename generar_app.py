@@ -12,7 +12,9 @@ Qué hace:
   2. Lee la hoja «Acomodo por anaquel» (orden dentro del entrepaño y «Dónde está hoy»).
   3. Extrae las portadas incrustadas en la columna I (imagen dentro de la celda)
      y las guarda en portadas/BV-####.jpg (máx. 420 px, JPEG calidad 72).
-  4. Sustituye el bloque de datos de index.html y la versión de caché de sw.js.
+  4. Sustituye el bloque de datos de index.html (cada libro lleva la marca de su propia portada),
+     escribe portadas.json (lista que el celular descarga para usar las portadas sin internet)
+     y cambia la versión de caché de sw.js.
 
 Requiere: Python 3.9+, openpyxl y Pillow  (pip install openpyxl pillow)
 """
@@ -207,6 +209,9 @@ def main():
         if sobrante.stem not in con_portada:
             sobrante.unlink()
 
+    # Marca de cada portada (huella de su propio archivo): solo cambia si cambia esa imagen,
+    # así el celular vuelve a descargar únicamente las portadas que cambiaron.
+    marca = {p.stem: hashlib.sha1(p.read_bytes()).hexdigest()[:10] for p in carpeta_portadas.glob("*.jpg")}
     acervo, sin_acomodo = [], []
     for datos in registro.values():
         orden, donde = acomodo.get(datos["id"], (9999, ""))
@@ -214,17 +219,18 @@ def main():
             sin_acomodo.append(datos["id"])
         acervo.append([datos["id"], datos["titulo"], datos["autor"], datos["cantidad"], datos["anaquel"],
                        datos["entrepano"], orden, "" if donde.startswith("En anaquel") else donde,
-                       1 if datos["id"] in con_portada else 0, datos["subserie"]])
+                       marca.get(datos["id"], ""), datos["subserie"]])
     acervo.sort(key=lambda libro_: libro_[0])
 
     fecha = fecha_de_datos(ruta_excel)
-    # Huella de las portadas: cambia si cambia cualquier imagen, así el celular no muestra una portada vieja guardada.
-    huella = hashlib.sha1(b"".join(p.read_bytes() for p in sorted(carpeta_portadas.glob("*.jpg")))).hexdigest()[:10]
-    bloque = (f"{MARCA_INICIO}\nconst FECHA_DATOS = {json.dumps(fecha)};\nconst VERSION_PORTADAS = {json.dumps(huella)};\nconst ACERVO = "
+    bloque = (f"{MARCA_INICIO}\nconst FECHA_DATOS = {json.dumps(fecha)};\nconst ACERVO = "
               + json.dumps(acervo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
               + f";\n{MARCA_FIN}")
     inicio, fin = pagina.index(MARCA_INICIO), pagina.index(MARCA_FIN) + len(MARCA_FIN)
     ruta_index.write_text(pagina[:inicio] + bloque + pagina[fin:], encoding="utf-8")
+    # Lista de portadas que el celular descarga en segundo plano para tenerlas sin internet (sw.js la lee).
+    lista = [f"portadas/{libro_[0]}.jpg?v={libro_[8]}" for libro_ in acervo if libro_[8]]
+    (carpeta / "portadas.json").write_text(json.dumps(lista, separators=(",", ":")), encoding="utf-8")
 
     sw = ruta_sw.read_text(encoding="utf-8")
     sw_nuevo, cambios = re.subn(r"const CACHE = '[^']*';", f"const CACHE = 'tandas-bv-{fecha}-{len(acervo)}-{VERSION_APP}';", sw)
