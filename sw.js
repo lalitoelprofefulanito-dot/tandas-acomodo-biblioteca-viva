@@ -2,7 +2,7 @@
 // La página se guarda en CACHE (cambia con cada actualización). Las portadas se guardan aparte, en
 // CACHE_PORTADAS, que NO se borra al actualizar: cada portada lleva en su dirección la marca de su propia
 // imagen (?v=…), así que solo se vuelve a descargar la que cambió.
-const CACHE = 'tandas-bv-2026-12-11-1943-v27';
+const CACHE = 'tandas-bv-2026-12-11-1978-v27';
 const CACHE_PORTADAS = 'tandas-bv-portadas';
 const ES_PORTADA = url => url.pathname.includes('/portadas/');
 
