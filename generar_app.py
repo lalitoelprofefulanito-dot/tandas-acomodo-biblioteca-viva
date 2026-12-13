@@ -10,11 +10,14 @@ Uso (dentro de la carpeta de la app, donde están index.html y sw.js):
 Qué hace:
   1. Lee la hoja «Registro» (título, autor, subserie, cantidad, ubicación, situación).
   2. Lee la hoja «Acomodo por anaquel» (orden dentro del entrepaño y «Dónde está hoy»).
-  3. Extrae las portadas incrustadas en la columna I (imagen dentro de la celda)
+  3. Extrae las portadas incrustadas en la columna «Portada» (imagen dentro de la celda)
      y las guarda en portadas/BV-####.jpg (máx. 420 px, JPEG calidad 72).
   4. Sustituye el bloque de datos de index.html (cada libro lleva la marca de su propia portada),
      escribe portadas.json (lista que el celular descarga para usar las portadas sin internet)
      y cambia la versión de caché de sw.js.
+
+Las columnas se buscan por su encabezado, no por su posición: si una columna se mueve, se quita o se
+renombra, el script se detiene y dice cuál falta, sin tocar la app.
 
 Requiere: Python 3.9+, openpyxl y Pillow  (pip install openpyxl pillow)
 """
@@ -24,6 +27,7 @@ import json
 import posixpath
 import re
 import sys
+import unicodedata
 import warnings
 import zipfile
 from datetime import date
@@ -31,13 +35,14 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import openpyxl
+from openpyxl.utils import get_column_letter
 from PIL import Image
 
 LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v27"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v28"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -45,9 +50,10 @@ NS_REL_PAQ = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 NS_RICO = "{http://schemas.microsoft.com/office/spreadsheetml/2017/richdata}"
 NS_RICO_REL = "{http://schemas.microsoft.com/office/spreadsheetml/2022/richvaluerel}"
 
-# Columnas (índice desde 0) según el diccionario del Registro.
-REG_UBICACION, REG_ID, REG_TITULO, REG_CANTIDAD, REG_AUTOR, REG_SITUACION = 0, 2, 3, 5, 11, 28
-ACO_ORDEN, ACO_ID, ACO_DONDE = 1, 3, 11
+# Encabezados que se buscan (basta con que el encabezado empiece así; sin importar mayúsculas ni acentos).
+COLUMNAS_REGISTRO = {"ubicacion": ("Ubicación", "Ubitación"), "id": ("Id",), "titulo": ("Título",), "cantidad": ("Cantidad",),
+                     "autor": ("Autor",), "situacion": ("Situación",), "portada": ("Portada",)}
+COLUMNAS_ACOMODO = {"orden": ("Orden",), "id": ("ID",), "donde": ("Dónde está hoy",)}
 PATRON_ID = re.compile(r"BV-\d{4}")
 PATRON_UBICACION = re.compile(r"Anaquel\s*(\d+)\s*/\s*Entrepaño\s*(\d+)")
 
@@ -56,56 +62,76 @@ def texto(valor):
     return "" if valor is None else str(valor).strip()
 
 
+def sin_acentos(valor):
+    return unicodedata.normalize("NFD", texto(valor)).encode("ascii", "ignore").decode().lower()
+
+
+def columnas(encabezados, buscadas, hoja):
+    """{nombre: índice} según los encabezados; se detiene si falta alguno (no genera una app con datos movidos)."""
+    limpios = [sin_acentos(e) for e in encabezados]
+    halladas = {}
+    for nombre, opciones in buscadas.items():
+        indice = next((i for i, e in enumerate(limpios) if any(e.startswith(sin_acentos(o)) for o in opciones)), None)
+        if indice is None:
+            sys.exit(f"En la hoja «{hoja}» no encuentro la columna «{opciones[0]}». No generé nada.")
+        halladas[nombre] = indice
+    return halladas
+
+
 def leer_registro(libro):
     """Devuelve {fila_excel: datos} de los libros vigentes con título."""
     hoja = libro["Registro"]
     encabezados = [texto(c) for c in next(hoja.iter_rows(min_row=1, max_row=1, values_only=True))]
-    if "Id" not in encabezados[REG_ID] or "Título" not in encabezados[REG_TITULO]:
-        sys.exit("La hoja «Registro» cambió de estructura: no encuentro «Id» en la columna C "
-                 "ni «Título» en la columna D. No generé nada.")
+    col = columnas(encabezados, COLUMNAS_REGISTRO, "Registro")
     # «Subserie» se busca por su encabezado: sirve para decir «… de Pasos de luna» después del título.
     reg_subserie = next((i for i, e in enumerate(encabezados) if e.lower().startswith("subserie")), None)
     filas, omitidos = {}, []
     for numero, fila in enumerate(hoja.iter_rows(min_row=2, values_only=True), start=2):
-        folio = texto(fila[REG_ID])
+        folio = texto(fila[col['id']])
         if not PATRON_ID.fullmatch(folio):
             continue
-        titulo = re.sub(r"\s+", " ", texto(fila[REG_TITULO]))
+        titulo = re.sub(r"\s+", " ", texto(fila[col['titulo']]))
         if not titulo:
             omitidos.append(f"{folio} (sin título)")
             continue
-        if texto(fila[REG_SITUACION]).lower() == "baja":
+        if texto(fila[col['situacion']]).lower() == "baja":
             omitidos.append(f"{folio} (baja)")
             continue
-        lugar = PATRON_UBICACION.search(texto(fila[REG_UBICACION]))
+        lugar = PATRON_UBICACION.search(texto(fila[col['ubicacion']]))
         if not lugar:
-            omitidos.append(f"{folio} (ubicación ilegible: «{texto(fila[REG_UBICACION])}»)")
+            omitidos.append(f"{folio} (ubicación ilegible: «{texto(fila[col['ubicacion']])}»)")
             continue
         try:
-            cantidad = int(fila[REG_CANTIDAD] or 1)
+            cantidad = int(fila[col['cantidad']] or 1)
         except (TypeError, ValueError):
             cantidad = 1
         subserie = re.sub(r"\s+", " ", texto(fila[reg_subserie])) if reg_subserie is not None else ""
         filas[numero] = {
-            "id": folio, "titulo": titulo, "autor": re.sub(r"\s+", " ", texto(fila[REG_AUTOR])),
+            "id": folio, "titulo": titulo, "autor": re.sub(r"\s+", " ", texto(fila[col['autor']])),
             "subserie": "" if subserie.lower() == "sin registro" else subserie,
             "cantidad": cantidad, "anaquel": int(lugar.group(1)), "entrepano": int(lugar.group(2)),
         }
-    return filas, omitidos, reg_subserie is not None
+    return filas, omitidos, reg_subserie is not None, get_column_letter(col["portada"] + 1)
 
 
 def leer_acomodo(libro):
     """Devuelve {folio: (orden, donde_esta_hoy)}; ignora filas de título intercaladas."""
-    acomodo = {}
-    for fila in libro["Acomodo por anaquel"].iter_rows(min_row=4, values_only=True):
-        folio = texto(fila[ACO_ID]) if len(fila) > ACO_DONDE else ""
+    acomodo, col = {}, None
+    for fila in libro["Acomodo por anaquel"].iter_rows(values_only=True):
+        if col is None:   # el renglón de encabezados está debajo del título de la hoja
+            if any(texto(c) == "ID" for c in fila):
+                col = columnas([texto(c) for c in fila], COLUMNAS_ACOMODO, "Acomodo por anaquel")
+            continue
+        folio = texto(fila[col["id"]]) if len(fila) > max(col.values()) else ""
         if not PATRON_ID.fullmatch(folio):
             continue
         try:
-            orden = int(float(texto(fila[ACO_ORDEN])))
+            orden = int(float(texto(fila[col["orden"]])))
         except ValueError:
             orden = 9999
-        acomodo[folio] = (orden, texto(fila[ACO_DONDE]))
+        acomodo[folio] = (orden, texto(fila[col["donde"]]))
+    if col is None:
+        sys.exit("En la hoja «Acomodo por anaquel» no encuentro el renglón de encabezados (con «ID»). No generé nada.")
     return acomodo
 
 
@@ -120,7 +146,7 @@ def ruta_de_hoja(paquete, nombre):
     sys.exit(f"No encuentro la hoja «{nombre}» en el libro.")
 
 
-def portadas_por_fila(paquete, ruta_hoja):
+def portadas_por_fila(paquete, ruta_hoja, letra):
     """Sigue la cadena de «imagen en celda» y devuelve {fila_excel: ruta de la imagen en el zip}."""
     nombres = set(paquete.namelist())
     necesarios = ["xl/metadata.xml", "xl/richData/rdrichvalue.xml", "xl/richData/richValueRel.xml",
@@ -144,7 +170,7 @@ def portadas_por_fila(paquete, ruta_hoja):
                 for r in ET.fromstring(paquete.read("xl/richData/_rels/richValueRel.xml.rels")).findall(NS_REL_PAQ + "Relationship")}
     resultado = {}
     hoja_xml = paquete.read(ruta_hoja).decode("utf-8")
-    for celda in re.finditer(r'<c r="I(\d+)"([^>]*)>', hoja_xml):
+    for celda in re.finditer(rf'<c r="{letra}(\d+)"([^>]*)>', hoja_xml):
         vm = re.search(r'\bvm="(\d+)"', celda.group(2))
         if not vm:
             continue
@@ -189,14 +215,14 @@ def main():
 
     warnings.simplefilter("ignore")
     libro = openpyxl.load_workbook(ruta_excel, read_only=True, data_only=True)
-    registro, omitidos, hay_columna_subserie = leer_registro(libro)
+    registro, omitidos, hay_columna_subserie, letra_portada = leer_registro(libro)
     acomodo = leer_acomodo(libro)
     libro.close()
 
     carpeta_portadas.mkdir(exist_ok=True)
     con_portada, fallidas = set(), []
     with zipfile.ZipFile(ruta_excel) as paquete:
-        imagenes = portadas_por_fila(paquete, ruta_de_hoja(paquete, "Registro"))
+        imagenes = portadas_por_fila(paquete, ruta_de_hoja(paquete, "Registro"), letra_portada)
         for fila, datos in registro.items():
             if fila not in imagenes:
                 continue

@@ -4,6 +4,12 @@ App web para acomodar libros por tandas: se dictan los títulos y la app dice en
 
 - `index.html`: la app completa. Sus datos (el Registro de Acervo) se regeneran con `generar_app.py`.
 - `sw.js`: permite abrirla sin internet.
+- `tests/bateria.py`: batería automática de dictado sobre todo el acervo (`python tests/bateria.py`). Se corre antes de publicar.
+- `FICHA_TECNICA.md` y `TRASPASO.md`: cómo está hecha la app y en qué se quedó el trabajo.
+
+## Historial y respaldo (desde v28)
+
+En «Historial e informe», el botón **«💾 Respaldar historial»** descarga un archivo con todas las tandas y todo lo que se dictó. El informe incluye lo dictado en cada libro y marca para revisar los libros que salieron de un título partido.
 
 ## Voz (desde el 30/11/2026)
 

@@ -203,6 +203,8 @@ select{min-height:52px;border:2px solid var(--acento);border-radius:12px;padding
       <button id="copiar">Copiar</button>
       <button id="descargar">Descargar .txt</button>
     </div>
+    <div class="fila-botones"><button id="respaldar">💾 Respaldar historial</button></div>
+    <p class="ayuda">El respaldo guarda en un archivo todas las tandas, con todo lo que dictaste. Sirve para revisarlas o para no perderlas si se borran los datos del navegador.</p>
     <div class="fila-botones"><button id="borrarHistorial" class="peligro">Borrar historial</button></div>
   </details>
 
@@ -1592,6 +1594,22 @@ const palabras = texto => texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/
   .replace(/[a-z]+/g, p => COMPUESTAS[p] || p)
   .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(p => NUMEROS[p] || LETRAS[p] || p.replace(/^0+(?=\d)/, ''));   // «05» = «5»
 
+// Folio dicho o escrito («be uve cero cero cero uno», «BV 0001», «bv-452») → «BV0001»: una sola palabra que
+// la segmentación reconoce como ese libro. Toma cifras o dígitos dichos con letra hasta juntar 4.
+const DIGITOS = {cero: '0', uno: '1', dos: '2', tres: '3', cuatro: '4', cinco: '5', seis: '6', siete: '7', ocho: '8', nueve: '9'};
+const PATRON_FOLIO = /\b(?:b[\s.-]*v|be[\s-]+(?:uve|ve))((?:[\s.,-]*(?:\d+|cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b)+)/gi;
+const folioDictado = texto => texto.replace(PATRON_FOLIO, (todo, resto) => {
+  const trozos = resto.match(/\d+|[a-z]+/gi);
+  let cifras = '', usados = 0;
+  for (const t of trozos) {
+    const d = /\d/.test(t) ? t : DIGITOS[t.toLowerCase()];
+    if (cifras.length + d.length > 4) break;
+    cifras += d; usados++;
+  }
+  return cifras ? ` BV${cifras.padStart(4, '0')} ${trozos.slice(usados).join(' ')}` : todo;
+});
+const folioDePieza = p => /^bv\d{4}$/.test(p) ? 'BV-' + p.slice(2) : null;
+
 // Clave de sonido en español: iguala b/v, c/s/z, qu/k, ll/y, h muda y letras dobles.
 const fonetica = p => p.replace(/ch/g, 'x').replace(/h/g, '').replace(/qu/g, 'k').replace(/g(?=[ei])/g, 'j')
   .replace(/gu(?=[ei])/g, 'g').replace(/c(?=[ei])/g, 's').replace(/c/g, 'k').replace(/z/g, 's')
@@ -1614,6 +1632,7 @@ const LIBROS = ACERVO.map(([id, titulo, autor, cantidad, anaquel, entrepano, ord
   return {id, titulo, autor, subserie, cantidad, anaquel, entrepano, orden, donde, portada, clave: lista.join(' '), unicas: new Set(lista), peso: 0};
 });
 const POR_ID = new Map(LIBROS.map(b => [b.id, b]));
+const POSICION = new Map(LIBROS.map((b, i) => [b.id, i]));
 const VOCABULARIO = new Map();   // palabra → {fon, libros: [posiciones], peso}
 LIBROS.forEach((b, i) => b.unicas.forEach(p => {
   if (!VOCABULARIO.has(p)) VOCABULARIO.set(p, {fon: fonetica(p), libros: [], peso: 0});
@@ -1634,6 +1653,7 @@ const MAX_PALABRAS = 16;                    // título dictado más largo que se
 const TITULOS_LARGOS = LIBROS.map(b => b.clave).filter(c => c.split(' ').length > MAX_PALABRAS);
 const MAX_LARGO = Math.max(MAX_PALABRAS, ...TITULOS_LARGOS.map(c => c.split(' ').length));
 const COSTO_POR_TITULO = 1.5;               // favorece pocos títulos largos sobre muchos pedazos
+const VALOR_FOLIO = 20;                     // un folio dicho vale más que cualquier lectura de esa palabra como título
 const UMBRAL_CON_PISTA = 0.3;               // con autor o subserie dichos, basta un título menos parecido
 const AYUDA_DE_PISTA = 0.15;                // cuánto sube la puntuación cuando la pista coincide
 const VALOR_PISTA = 8;                      // cada palabra de una pista que coincide vale más que leerla como otro título
@@ -1763,10 +1783,10 @@ function pistasDesde(piezas, j) {
 function piezasDe(texto) {
   const piezas = [];
   let trasSigno = false, trasSalto = false;
-  (texto.match(/[,.;:\n]+|[^\s,.;:]+/g) || []).forEach(trozo => {
+  (folioDictado(texto).match(/[,.;:\n]+|[^\s,.;:]+/g) || []).forEach(trozo => {
     if (/^[,.;:\n]/.test(trozo)) { trasSigno = true; trasSalto = trasSalto || trozo.includes('\n'); return; }
     palabras(trozo).forEach((p, k) => {
-      piezas.push({p, crudo: k ? '' : trozo, trasSigno: trasSigno && !k, trasSalto: trasSalto && !k, separador: SEPARADORES.has(p)});
+      piezas.push({p, crudo: k ? '' : trozo, trasSigno: trasSigno && !k, trasSalto: trasSalto && !k, separador: SEPARADORES.has(p), folio: folioDePieza(p)});
       trasSigno = trasSalto = false;
     });
   });
@@ -1804,6 +1824,14 @@ function partir(piezas) {
   for (let i = n - 1; i >= 0; i--) {
     valor[i] = valor[i + 1];
     paso[i] = {fin: i + 1, cands: null, nota: ''};
+    // Un folio dicho es ese libro, sin buscar parecidos. Un folio que no existe queda como no encontrado.
+    if (piezas[i].folio) {
+      if (POSICION.has(piezas[i].folio)) {
+        valor[i] = VALOR_FOLIO + valor[i + 1];
+        paso[i] = {fin: i + 1, cands: [{i: POSICION.get(piezas[i].folio), q: 1, exacto: true, inicio: true, firme: true}], nota: ''};
+      }
+      continue;
+    }
     let signos = 0;
     const probar = (fin, cands, extra, nota) => {
       const total = extra + valor[fin];
@@ -1811,6 +1839,7 @@ function partir(piezas) {
     };
     for (let j = i + 1; j <= Math.min(n, i + MAX_LARGO); j++) {
       if (j - 1 > i && piezas[j - 1].trasSalto) break;   // un título no continúa en el renglón siguiente; su pista sí puede
+      if (piezas[j - 1].folio) break;                     // un folio dicho nunca es parte de un título
       if (j - 1 > i && piezas[j - 1].trasSigno) signos++;
       const tramo = piezas.slice(i, j);
       if (j - i > MAX_PALABRAS) {
@@ -1854,10 +1883,10 @@ function partir(piezas) {
   for (let i = 0; i < n; i = paso[i].fin) {
     if (piezas[i].trasSigno) { tramoActual++; suelto = null; }
     const dicho = piezas.slice(i, paso[i].fin).map(x => x.crudo).filter(Boolean).join(' ');
-    if (paso[i].cands) { segmentos.push({dicho, cands: paso[i].cands, nota: paso[i].nota, tramo: tramoActual}); suelto = null; }
+    if (paso[i].cands) { segmentos.push({dicho, cands: paso[i].cands, nota: paso[i].nota, tramo: tramoActual, abre: !!piezas[i].trasSalto}); suelto = null; }
     else if (piezas[i].separador) { tramoActual++; suelto = null; }
     else if (suelto) suelto.dicho += ' ' + dicho;
-    else segmentos.push(suelto = {dicho, cands: [], nota: '', tramo: tramoActual});
+    else segmentos.push(suelto = {dicho, cands: [], nota: '', tramo: tramoActual, abre: !!piezas[i].trasSalto});
   }
   segmentos.forEach(s => {
     const vecinos = segmentos.filter(x => x.tramo === s.tramo);
@@ -1871,8 +1900,8 @@ function partir(piezas) {
 // De un segmento a un renglón de la tanda: asignado, en duda (se muestran los candidatos) o no encontrado.
 // En un dictado de corrido solo se asigna sin preguntar lo que coincide con firmeza y sin palabras sobrantes;
 // si la pista dictada no coincide con ningún registro parecido, siempre se pregunta.
-function filaDe({dicho, cands, solo, limpio, nota}) {
-  const fila = {dicho, estado: 'no', id: null, cands: [], ubicado: false, nota};
+function filaDe({dicho, cands, solo, limpio, nota, abre, saltos}) {
+  const fila = {dicho, estado: 'no', id: null, cands: [], ubicado: false, nota, ...(abre ? {abre} : {}), ...(saltos ? {saltos} : {})};
   if (!cands.length) return fila;
   fila.cands = cands.map(c => LIBROS[c.i].id);   // todos, sin límite
   // Si todas las palabras dictadas están tal cual solo en el primer título, no hace falta la ventaja mínima
@@ -1890,6 +1919,9 @@ function filaDe({dicho, cands, solo, limpio, nota}) {
 // o el título del Registro no trae todas las palabras dichas). Si varios pedazos seguidos quedaron en duda o
 // sin encontrar y juntos se parecen claramente más a un solo libro, se vuelven un solo renglón.
 const MAX_UNION = 14;
+// Renglones de dictado que abarca un renglón de la tanda: «abre» = empezó en un renglón nuevo;
+// «saltos» = pausas que quedaron dentro de él al juntar pedazos (sirve para el aviso de renglones de más).
+const juntarSaltos = partes => ({abre: !!partes[0].abre, saltos: partes.reduce((s, x, k) => s + (x.saltos || 0) + (k && x.abre ? 1 : 0), 0)});
 function unirPedazos(segs) {
   const claro = s => filaDe(s).estado === 'ok', mejorQ = s => s.cands.length ? s.cands[0].q : 0;
   const out = [];
@@ -1903,7 +1935,7 @@ function unirPedazos(segs) {
       const {cands} = candidatos(lista);
       const decide = cands.length && cands[0].q >= UMBRAL_CLARO && (cands.length < 2 || cands[0].q - cands[1].q >= MARGEN);   // juntos ya no hay duda
       if (cands.length && cands[0].q >= UMBRAL_DUDA && (cands[0].q > Math.max(...tramo.map(mejorQ)) + 0.05 || decide))
-        unido = {seg: {dicho: tramo.map(s => s.dicho).join(' '), cands, nota: '', solo: true, limpio: true}, fin};
+        unido = {seg: {dicho: tramo.map(s => s.dicho).join(' '), cands, nota: '', solo: true, limpio: true, ...juntarSaltos(tramo)}, fin};
     }
     if (unido) { out.push(unido.seg); i = unido.fin; } else out.push(segs[i++]);
   }
@@ -1926,12 +1958,68 @@ function compactar(filas) {
       || (a.estado === 'ok' && f.estado === 'duda' && f.cands.includes(a.id)));
     const id = mismo ? (a.estado === 'ok' ? a.id : f.id) : null;
     if (mismo && !sobranPalabras(a.dicho + ' ' + f.dicho, id)) {
-      out[out.length - 1] = {...(a.estado === 'ok' ? a : f), dicho: a.dicho + ' ' + f.dicho, estado: 'ok', id};
+      out[out.length - 1] = {...(a.estado === 'ok' ? a : f), dicho: a.dicho + ' ' + f.dicho, estado: 'ok', id, ...juntarSaltos([a, f])};
     } else out.push(f);
   }
   return out;
 }
-const identificarTexto = texto => compactar(unirPedazos(partir(piezasDe(texto))).map(filaDe));
+// Un título dictado con una pausa a la mitad («aventura en» / «el espacio») o con una palabra mal oída
+// («juega con nosotros más de BUENO juegos de todo el mundo») quedaba en pedazos: cada pedazo se identificaba
+// como otro libro, se repetía o quedaba como no encontrado. Si de 2 a 4 pedazos seguidos forman juntos, con
+// claridad, un solo título, se vuelven un renglón. Una palabra suelta sin identificar entre dos pedazos del
+// mismo libro (o sin ningún parecido, en la orilla) se toma como palabra mal oída. No se juntan si sobran
+// palabras del título (son dos ejemplares) ni si un pedazo ya identificado como otro libro no está,
+// palabra por palabra, dentro del título que resulta.
+const MAX_REUNIR = 4;
+const UMBRAL_REUNIR = 0.85;
+const UMBRAL_AJENO = 0.93;   // para absorber un pedazo que ya se había identificado como otro libro
+function reunirTitulos(segs) {
+  const listaDe = s => palabras(s.dicho).filter(p => !RELLENO.has(p));
+  const tocaLibro = (lista, b) => lista.some(p => !ENLACES.has(p) && parecidas(p).some(([q]) => b.unicas.has(q)));
+  const out = [];
+  for (let i = 0; i < segs.length;) {
+    let unido = null;
+    for (let k = Math.min(MAX_REUNIR, segs.length - i); k >= 1 && !unido; k--) {
+      const ven = segs.slice(i, i + k);
+      const filas = ven.map(filaDe);
+      // Cada palabra recuerda de qué pedazo viene. Opciones: todo junto, o sin una palabra mal oída: una que
+      // está entre palabras del título, o en la orilla si su pedazo no se parece a ningún libro.
+      const items = ven.flatMap((s, x) => listaDe(s).map(p => ({p, x})));
+      const opciones = [-1];
+      items.forEach((it, w) => {
+        if (filas[it.x].estado !== 'ok' && ((w > 0 && w < items.length - 1) || !ven[it.x].cands.length)) opciones.push(w);
+      });
+      for (const fuera of opciones) {
+        if (k === 1 && fuera < 0) continue;   // un pedazo solo se revisa únicamente sin su palabra mal oída
+        const quedan = items.filter((_, w) => w !== fuera), lista = quedan.map(it => it.p);
+        if (lista.length < 2) continue;
+        const {cands} = candidatos(lista);
+        if (!cands.length) continue;
+        const c = cands[0], b = LIBROS[c.i];
+        if (fuera >= 0 && tocaLibro([items[fuera].p], b)) continue;   // esa palabra sí es del título: no sobra
+        // Claro, o empatado solo con registros del mismo título (se preguntará cuál, pero en un solo renglón).
+        const claroJunto = c.q >= UMBRAL_REUNIR && (cands.length < 2 || c.q - cands[1].q >= MARGEN || (c.exacto && !cands[1].exacto)
+          || cands.filter(x => c.q - x.q < MARGEN).every(x => LIBROS[x.i].clave === b.clave));
+        const deCadaPedazo = ven.map((_, x) => quedan.filter(it => it.x === x).map(it => it.p));
+        if (!claroJunto || sobranPalabras(lista.join(' '), b.id) || !deCadaPedazo.every(l => !l.length || tocaLibro(l, b))) continue;
+        if (filas.every(f => f.estado === 'ok' && f.id === b.id)) continue;   // ya eran ese libro: los junta compactar
+        // Un pedazo ajeno solo se absorbe si está palabra por palabra dentro del título resultante
+        // («tequila del cielo» + «la tierra» → «Tequila: del cielo a la tierra») y el título queda casi completo.
+        const dentro = l => (' ' + b.clave + ' ').includes(' ' + l.join(' ') + ' ');
+        // Ajeno: un pedazo identificado como otro libro, o que por sí solo es el título completo de otro libro («El mundo»).
+        const esOtroTitulo = x => ven[x].cands.some(cc => cc.i !== c.i && LIBROS[cc.i].clave === listaDe(ven[x]).join(' '));
+        const ajenos = filas.map((f, x) => x).filter(x => (filas[x].estado === 'ok' && filas[x].id !== b.id) || esOtroTitulo(x));
+        if (ajenos.length && !dentro(lista) && !(c.q >= UMBRAL_AJENO && ajenos.every(x => dentro(deCadaPedazo[x])))) continue;
+        unido = {dicho: ven.map(s => s.dicho).join(' '), cands, nota: '', solo: true, limpio: true, tramo: ven[0].tramo, ...juntarSaltos(ven)};
+        break;
+      }
+      if (unido) { out.push(unido); i += k; }
+    }
+    if (!unido) out.push(segs[i++]);
+  }
+  return out;
+}
+const identificarTexto = texto => compactar(reunirTitulos(unirPedazos(partir(piezasDe(texto)))).map(filaDe));
 
 /* ───────────── Memoria del celular ───────────── */
 function leer(clave, porDefecto) {
@@ -1996,6 +2084,9 @@ const datosHTML = b => `<p class="datos">${b.id}${b.autor ? ' · ' + esc(b.autor
 // Cada palabra escrita debe aparecer en el libro, aunque sea a medias («tel aleg» → «Telas alegres»).
 const TEXTO_BUSQUEDA = LIBROS.map(b => ' ' + [b.clave, palabras(b.autor).join(' '), b.id.toLowerCase().replace('-', ' '), b.id.toLowerCase().replace('-', '')].join(' ') + ' ');
 function buscarLibros(consulta) {
+  // Un folio escrito o dicho de cualquier forma («BV 0001», «bv-1», «be uve cero cero cero uno») va directo a su libro.
+  const folio = palabras(folioDictado(consulta)).map(folioDePieza).find(Boolean);
+  if (folio && POR_ID.has(folio)) return {libros: [POR_ID.get(folio)], aproximado: false};
   const ps = palabras(consulta);
   if (!ps.length) return {libros: [], aproximado: false};
   const hallados = [];
@@ -2201,7 +2292,7 @@ function pintar() {
     // No cuentan los renglones que empiezan como pista («de Pasos de luna», «con…»): son el autor o la subserie del anterior.
     const renglones = tanda.texto.split('\n').map(palabras)
       .filter(r => r.some(p => !ENLACES.has(p) && !SEPARADORES.has(p)) && !(ANUNCIOS.has(r[0]) && !ARTICULOS.has(r[0]))).length;
-    $('cuadre').hidden = renglones <= tanda.filas.length;
+    $('cuadre').hidden = renglones <= tanda.filas.length + tanda.filas.reduce((s, f) => s + (f.saltos || 0), 0);
     $('cuadre').textContent = `⚠ Dictaste ${renglones} renglones y salieron ${tanda.filas.length} libros. Revisa si falta alguno; si son ejemplares repetidos, dicta «siguiente» entre ellos.`;
     $('lista').innerHTML = filasVisibles(tanda).map(f => filaHTML(tanda, f)).join('');
     $('noencontrados').hidden = !no.length;
@@ -2215,7 +2306,7 @@ function pintar() {
     $('agregarLibro').hidden = !!tanda.fin;
     const ubicados = tanda.filas.filter(f => f.ubicado).length;
     $('cerrada').hidden = !tanda.fin;
-    if (tanda.fin) $('cerrada').textContent = `Tanda acomodada el ${fechaHora(tanda.fin)}: ${ubicados} ${ubicados === 1 ? 'libro' : 'libros'} en ${duracion(tanda.fin - tanda.inicio)}.`;
+    if (tanda.fin) $('cerrada').textContent = `Tanda acomodada el ${fechaHora(tanda.fin)}: ${ubicados} ${ubicados === 1 ? 'libro' : 'libros'} en ${duracion(tanda.fin - tanda.inicio)}. ¿Te sobró alguna etiqueta? Toca «✓ Ubicado» en ese libro para marcar que no lo acomodaste.`;
     $('cerrar').hidden = $('corregir').hidden = !!tanda.fin;
     $('nueva').textContent = tanda.fin ? 'Nueva tanda' : 'Descartar y empezar otra';
   }
@@ -2292,7 +2383,8 @@ $('cerrar').addEventListener('click', () => {
   guardarMemoria();
   pintar();
   const pendientes = tanda.filas.filter(f => f.estado === 'duda').length;
-  avisar(pendientes ? `Tanda guardada. ${pendientes} sin decidir quedaron como no encontrados.` : 'Tanda guardada con fecha y hora.');
+  avisar((pendientes ? `Tanda guardada. ${pendientes} sin decidir quedaron como no encontrados.` : 'Tanda guardada con fecha y hora.')
+    + ' Si te sobró alguna etiqueta, toca «✓ Ubicado» en ese libro.');
 });
 $('corregir').addEventListener('click', () => {
   detenerLectura();
@@ -2580,22 +2672,51 @@ $('tandas').addEventListener('toggle', e => {
 }, true);   // «toggle» no burbujea: se escucha en la fase de captura
 $('alcance').addEventListener('change', pintarHistorial);
 
+// Libros de una tanda que pudieron colarse (se listan para revisarlos, no se quitan):
+// · los que la versión actual ya no identifica en ese mismo dictado (tandas hechas antes de v28), y
+// · los que salieron de un renglón de dictado que dio más de un libro (un título partido en pedazos).
+function sospechosos(t) {
+  const actuales = new Set(identificarTexto(t.texto || '').flatMap(f => f.estado === 'ok' ? [f.id] : f.cands));
+  const distintos = t.texto ? t.filas.filter(f => f.estado === 'ok' && !f.dicho.startsWith('(escrito)') && !actuales.has(f.id)) : [];
+  return new Set([...distintos, ...partidos(t)]);
+}
+function partidos(t) {
+  const lineas = (t.texto || '').split('\n').map(l => ' ' + palabras(folioDictado(l)).join(' ') + ' ');
+  const dictadas = t.filas.filter(f => !f.dicho.startsWith('(escrito)'));
+  const linea = f => { const d = ' ' + palabras(folioDictado(f.dicho)).join(' ') + ' '; return d.trim() ? lineas.findIndex(l => l.includes(d)) : -1; };
+  const donde = dictadas.map(linea);
+  return dictadas.filter((f, k) => f.estado === 'ok' && donde[k] >= 0 && donde.filter(x => x === donde[k]).length > 1);
+}
 function informe() {
   const tandas = tandasDelAlcance();
-  const ubicados = [], sinAcomodar = [], avisos = [], perdidos = [];
-  tandas.forEach(t => t.filas.forEach(f => {
-    const b = f.estado === 'ok' ? POR_ID.get(f.id) : null;
-    if (f.estado !== 'ok') return perdidos.push(`«${f.dicho}» · ${fechaHora(t.fin)}`);
-    const lugar = b ? `${b.anaquel}-${b.entrepano}` : 'folio fuera del Registro actual';
-    (f.ubicado ? ubicados : sinAcomodar).push(`${f.id} · ${lugar}${copiasDe(f) > 1 ? ` · ${copiasDe(f)} copias` : ''} · ${fechaHora(t.fin)}`);
-    if (b && b.donde) avisos.push(`${f.id} · ${b.donde}`);
-  }));
+  const ubicados = [], sinAcomodar = [], avisos = [], perdidos = [], revisar = [], repetidas = [], folios = new Set();
+  tandas.forEach((t, n) => {
+    const revisables = sospechosos(t);
+    t.filas.forEach(f => {
+      const b = f.estado === 'ok' ? POR_ID.get(f.id) : null;
+      if (f.estado !== 'ok') return perdidos.push(`«${f.dicho}» · ${fechaHora(t.fin)}`);
+      const lugar = b ? `${b.anaquel}-${b.entrepano}` : 'folio fuera del Registro actual';
+      const renglon = `${f.id} · ${lugar}${copiasDe(f) > 1 ? ` · ${copiasDe(f)} copias` : ''} · ${fechaHora(t.fin)} · dictado: «${f.dicho}»`;
+      (f.ubicado ? ubicados : sinAcomodar).push(renglon);
+      if (f.ubicado) folios.add(f.id);
+      if (f.ubicado && revisables.has(f)) revisar.push(`${renglon}${b ? ` · registro: «${b.titulo}»` : ''}`);
+      if (b && b.donde) avisos.push(`${f.id} · ${b.donde}`);
+    });
+    // Tanda que repite casi los mismos libros que la anterior (guardada dos veces o dictada otra vez).
+    const previa = tandas[n - 1], ids = t => new Set(t.filas.filter(f => f.ubicado).map(f => f.id));
+    if (previa) {
+      const a = ids(previa), b = ids(t), comunes = [...b].filter(x => a.has(x)).length;
+      if (comunes && comunes >= 0.6 * Math.min(a.size, b.size)) repetidas.push(`${fechaHora(t.fin)} repite ${comunes} libros de la tanda de ${fechaHora(previa.fin)}`);
+    }
+  });
   const bloque = (titulo, renglones) => renglones.length ? ['', `${titulo} (${renglones.length})`, ...renglones] : [];
   return [
     'INFORME DE ACOMODO · Biblioteca Viva',
     `Generado: ${fechaHora(Date.now())} · Datos del Registro: ${FECHA_DATOS}`,
-    `Tandas: ${tandas.length} · ${$('alcance').value === 'todo' ? 'todo el historial' : 'solo hoy'}`,
+    `Tandas: ${tandas.length} · ${$('alcance').value === 'todo' ? 'todo el historial' : 'solo hoy'} · ${ubicados.length} renglones ubicados · ${folios.size} folios distintos`,
     ...bloque('UBICADOS', ubicados),
+    ...bloque('REVISAR: PUDIERON COLARSE (título partido o la versión actual los identifica distinto)', revisar),
+    ...bloque('TANDAS QUE REPITEN LIBROS DE LA ANTERIOR', repetidas),
     ...bloque('IDENTIFICADOS PERO NO ACOMODADOS', sinAcomodar),
     ...bloque('EL REGISTRO LOS TENÍA FUERA DEL ANAQUEL', avisos),
     ...bloque('NO ENCONTRADOS (tal como se dictaron)', perdidos)
@@ -2622,6 +2743,17 @@ $('descargar').addEventListener('click', () => {
   enlace.download = `Informe_acomodo_${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}.txt`;
   enlace.click();
   URL.revokeObjectURL(enlace.href);
+});
+$('respaldar').addEventListener('click', () => {
+  try {
+    const d = new Date(), enlace = document.createElement('a');
+    const datos = {app: 'Tandas de acomodo · Biblioteca Viva', generado: d.toISOString(), datosDelRegistro: FECHA_DATOS, tandas: memoria.tandas};
+    enlace.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], {type: 'application/json'}));
+    enlace.download = `Respaldo_tandas_${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}_${dos(d.getHours())}${dos(d.getMinutes())}.json`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+    avisar(`Respaldo descargado: ${memoria.tandas.length} ${memoria.tandas.length === 1 ? 'tanda' : 'tandas'}. Está en la carpeta Descargas.`);
+  } catch (e) { avisar('No pude crear el respaldo. Usa «Descargar .txt» mientras tanto.'); }
 });
 if (navigator.share) {
   $('compartir').hidden = false;
