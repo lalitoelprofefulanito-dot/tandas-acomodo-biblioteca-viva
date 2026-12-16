@@ -1,6 +1,6 @@
 # Traspaso · Tandas de acomodo
 
-**Estado al 12/12/2026: v28 publicada.** Datos del Registro del 11/12/2026, con 1,978 libros.
+**Estado al 16/12/2026: v28 publicada.** Datos del Registro del 16/12/2026 (altas BV-2409 a BV-2416 y 37 portadas nuevas), con 1,986 libros. La batería pasa con estos datos.
 
 ## Qué se hizo en v28
 - La identificación tolera una palabra mal oída y las pausas a la mitad de un título (`reunirTitulos`).
