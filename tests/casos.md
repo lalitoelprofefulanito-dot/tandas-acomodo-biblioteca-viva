@@ -14,7 +14,7 @@
 | 7 | Ubicación igual a Rondas | 5 folios al azar (fuera de Al sol solito) | Misma ubicación en Tandas y en Rondas | — |
 | 8 | Al sol solito | BV-0001 | Su anaquel original (A1 · E1), igual que en Rondas | ✔ |
 | 9 | Sin internet | Modo avión, abrir la app instalada | Abre y busca normalmente | ✔ |
-| 10 | Total del acervo | Contar libros cargados | 1,986 al 16/12/2026 (igual al Excel vigente: 1,992 folios menos 6 sin título o de baja) | ✔ |
+| 10 | Total del acervo | Contar libros cargados | 1,992 al 16/12/2026, tarde (igual al Excel vigente: 1,998 folios menos 6 sin título o de baja) | ✔ |
 
 **Notas de la prueba del 12/12/2026**
 - Caso 2 ✔ desde v28. En v27 no pasaba: «be uve» quedaba como no encontrado y «cero cero cero uno» se identificaba como BV-1280. Ahora el folio se reconoce dicho o escrito de cualquier forma («BV 0001», «bv-0001», «b v 0001»), también en el buscador.

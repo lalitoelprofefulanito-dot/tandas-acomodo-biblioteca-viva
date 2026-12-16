@@ -64,3 +64,4 @@
     |---|---|---|---|
     | 12/12/2026 | v28 | Folio dicho o escrito; `reunirTitulos` (palabra mal oída y pausas a mitad de título); informe con lo dictado, posibles colados y tandas repetidas; recordatorio de etiquetas sobrantes al cerrar; botón «Respaldar historial»; generador por encabezado; batería automática | Constantes de posición `REG_*` y `ACO_*` del generador |
     | 16/12/2026 | v28 (solo datos) | Datos regenerados con el Registro del 16/12/2026: 8 altas (BV-2409 a BV-2416) y 37 portadas sustituidas; 1,986 libros | Nada (el código no cambió) |
+    | 16/12/2026 (tarde) | v28 (solo datos) | Datos regenerados: 6 altas (BV-2417 a BV-2422), título corregido de BV-1495 y 3 portadas; 1,992 libros | Nada (el código no cambió) |
