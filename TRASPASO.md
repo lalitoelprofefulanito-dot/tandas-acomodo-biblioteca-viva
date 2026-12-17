@@ -22,6 +22,11 @@
 | Dos ejemplares seguidos | 100 % | 100 % |
 | Libro + otro cuyo título está dentro | 100 % | 100 % |
 
+## Datos regenerados el 17/12/2026 (Registro 2026-12-17_b)
+- Altas BV-2441 a BV-2444 (cuadernos del Programa Escuelas de Tiempo Completo, edición 2009) en Anaquel 7 / Entrepaño 4, N.º 77 a 80, con portada.
+- 21 libros de la Ronda 3 devueltos con su reporte vuelven a «En anaquel».
+- 2014 libros en la app (2007 con portada). Batería: pasa.
+
 ## Lo que sigue (cuando Eduardo lo decida)
 - Con el respaldo del historial, volver a pasar sus dictados reales por v28 y ver qué cambia tanda por tanda.
 - Revisar con él la sección «REVISAR» del informe para corregir el Registro.
