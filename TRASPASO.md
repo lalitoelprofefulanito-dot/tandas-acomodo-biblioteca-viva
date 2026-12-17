@@ -27,6 +27,8 @@
 - 21 libros de la Ronda 3 devueltos con su reporte vuelven a «En anaquel».
 - 2014 libros en la app (2007 con portada). Batería: pasa.
 
+- 17/12/2026 (Registro 2026-12-17_c): BV-2262 con portada de referencia del pueblo mazahua (antes mostraba la de BV-2162) y N.º 81 en 7-4; BV-0080 y BV-2161 «En anaquel». Batería: pasa.
+
 ## Lo que sigue (cuando Eduardo lo decida)
 - Con el respaldo del historial, volver a pasar sus dictados reales por v28 y ver qué cambia tanda por tanda.
 - Revisar con él la sección «REVISAR» del informe para corregir el Registro.
