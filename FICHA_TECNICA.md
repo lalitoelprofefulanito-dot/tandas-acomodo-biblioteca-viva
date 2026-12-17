@@ -66,3 +66,4 @@
     | 16/12/2026 | v28 (solo datos) | Datos regenerados con el Registro del 16/12/2026: 8 altas (BV-2409 a BV-2416) y 37 portadas sustituidas; 1,986 libros | Nada (el código no cambió) |
     | 16/12/2026 (tarde) | v28 (solo datos) | Datos regenerados: 6 altas (BV-2417 a BV-2422), título corregido de BV-1495 y 3 portadas; 1,992 libros | Nada (el código no cambió) |
     | 16/12/2026 (tarde, 2) | v28 (solo datos) | Datos regenerados: 7 altas (BV-2423 a BV-2429, cuadernos del Programa Escuelas de Tiempo Completo); 1,999 libros | Nada (el código no cambió) |
+    | 17/12/2026 | v28 (solo datos) | Datos regenerados: 11 altas (BV-2430 a BV-2440, cuadernos del Programa Escuelas de Tiempo Completo y Guías alimentarias 2023) y cantidades de BV-2424 y BV-2429; 2,010 libros | Nada (el código no cambió) |
