@@ -42,7 +42,7 @@ LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v28"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v29"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -53,6 +53,10 @@ NS_RICO_REL = "{http://schemas.microsoft.com/office/spreadsheetml/2022/richvalue
 # Encabezados que se buscan (basta con que el encabezado empiece así; sin importar mayúsculas ni acentos).
 COLUMNAS_REGISTRO = {"ubicacion": ("Ubicación", "Ubitación"), "id": ("Id",), "titulo": ("Título",), "cantidad": ("Cantidad",),
                      "autor": ("Autor",), "situacion": ("Situación",), "portada": ("Portada",)}
+# Columnas que usan los modos de v29. Son opcionales: si falta alguna, la app funciona sin ese dato.
+OPCIONALES_REGISTRO = {"tipologia": ("Tipología",), "categoria": ("Categoría SEP",), "estado": ("Estado físico",),
+                       "isbn13": ("ISBN-13",), "isbn10": ("ISBN-10",)}
+COLUMNAS_PENDIENTES = {"id": ("ID",), "autor": ("Autor",), "editorial": ("Editorial",), "anio": ("Año",), "resena": ("Reseña",)}
 COLUMNAS_ACOMODO = {"orden": ("Orden",), "id": ("ID",), "donde": ("Dónde está hoy",)}
 PATRON_ID = re.compile(r"BV-\d{4}")
 PATRON_UBICACION = re.compile(r"Anaquel\s*(\d+)\s*/\s*Entrepaño\s*(\d+)")
@@ -85,6 +89,10 @@ def leer_registro(libro):
     col = columnas(encabezados, COLUMNAS_REGISTRO, "Registro")
     # «Subserie» se busca por su encabezado: sirve para decir «… de Pasos de luna» después del título.
     reg_subserie = next((i for i, e in enumerate(encabezados) if e.lower().startswith("subserie")), None)
+    limpios = [sin_acentos(e) for e in encabezados]
+    opc = {k: next((i for i, e in enumerate(limpios) if any(e.startswith(sin_acentos(o)) for o in v)), None)
+           for k, v in OPCIONALES_REGISTRO.items()}
+    dato = lambda fila, k: re.sub(r"\s+", " ", texto(fila[opc[k]])) if opc[k] is not None and opc[k] < len(fila) else ""
     filas, omitidos = {}, []
     for numero, fila in enumerate(hoja.iter_rows(min_row=2, values_only=True), start=2):
         folio = texto(fila[col['id']])
@@ -110,6 +118,8 @@ def leer_registro(libro):
             "id": folio, "titulo": titulo, "autor": re.sub(r"\s+", " ", texto(fila[col['autor']])),
             "subserie": "" if subserie.lower() == "sin registro" else subserie,
             "cantidad": cantidad, "anaquel": int(lugar.group(1)), "entrepano": int(lugar.group(2)),
+            "tipologia": dato(fila, "tipologia"), "categoria": dato(fila, "categoria"), "estado": dato(fila, "estado"),
+            "situacion": texto(fila[col['situacion']]), "isbn": dato(fila, "isbn13") or dato(fila, "isbn10"),
         }
     return filas, omitidos, reg_subserie is not None, get_column_letter(col["portada"] + 1)
 
@@ -133,6 +143,22 @@ def leer_acomodo(libro):
     if col is None:
         sys.exit("En la hoja «Acomodo por anaquel» no encuentro el renglón de encabezados (con «ID»). No generé nada.")
     return acomodo
+
+
+def leer_pendientes(libro):
+    """Devuelve {folio: "autor,año,…"} con lo que le falta a cada libro según «Pendientes de datos» (opcional)."""
+    if "Pendientes de datos" not in libro.sheetnames:
+        return {}
+    faltan, col = {}, None
+    for fila in libro["Pendientes de datos"].iter_rows(values_only=True):
+        if col is None:
+            if any(texto(c) == "ID" for c in fila):
+                col = columnas([texto(c) for c in fila], COLUMNAS_PENDIENTES, "Pendientes de datos")
+            continue
+        folio = texto(fila[col["id"]]) if len(fila) > max(col.values()) else ""
+        if PATRON_ID.fullmatch(folio):
+            faltan[folio] = ",".join(n for n in ("autor", "editorial", "anio", "resena") if texto(fila[col[n]]) == "Falta").replace("anio", "año").replace("resena", "reseña")
+    return faltan
 
 
 def ruta_de_hoja(paquete, nombre):
@@ -217,6 +243,7 @@ def main():
     libro = openpyxl.load_workbook(ruta_excel, read_only=True, data_only=True)
     registro, omitidos, hay_columna_subserie, letra_portada = leer_registro(libro)
     acomodo = leer_acomodo(libro)
+    pendientes = leer_pendientes(libro)
     libro.close()
 
     carpeta_portadas.mkdir(exist_ok=True)
@@ -245,7 +272,10 @@ def main():
             sin_acomodo.append(datos["id"])
         acervo.append([datos["id"], datos["titulo"], datos["autor"], datos["cantidad"], datos["anaquel"],
                        datos["entrepano"], orden, "" if donde.startswith("En anaquel") else donde,
-                       marca.get(datos["id"], ""), datos["subserie"]])
+                       marca.get(datos["id"], ""), datos["subserie"],
+                       # desde v29: tipología, categoría SEP, estado físico, situación, lo que le falta, ISBN
+                       datos["tipologia"], datos["categoria"], datos["estado"], datos["situacion"],
+                       pendientes.get(datos["id"], ""), datos["isbn"]])
     acervo.sort(key=lambda libro_: libro_[0])
 
     fecha = fecha_de_datos(ruta_excel)

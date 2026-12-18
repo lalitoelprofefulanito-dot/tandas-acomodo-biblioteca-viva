@@ -1,8 +1,8 @@
 # Ficha técnica · Tandas de acomodo
 
-1. **Qué es y para quién.** App web para acomodar libros por tandas: se dictan los títulos de una pila y la app dice el anaquel, el entrepaño y el N.º de acomodo de cada uno, los lee en voz alta y descarga el Excel de etiquetas. La usa el Prof. Eduardo Kantún Martínez en el celular.
+1. **Qué es y para quién.** App web para acomodar libros por tandas: se dictan los títulos de una pila y la app dice el anaquel, el entrepaño y el N.º de acomodo de cada uno, los lee en voz alta y descarga el Excel de etiquetas. Desde v29 tiene 11 modos de trabajo (acomodar, devolución, estado, fuera de lugar, recuento, huecos, carga, fotos de pendientes, duplicados, altas y guía del entrepaño) que exportan sus cambios para el Registro. La usa el Prof. Eduardo Kantún Martínez en el celular.
 
-2. **Versión vigente y dónde vive.** v28 (12/12/2026). Repositorio `tandas-acomodo-biblioteca-viva`, publicada en GitHub Pages. Entregable: `index.html`.
+2. **Versión vigente y dónde vive.** v29 (18/12/2026). Repositorio `tandas-acomodo-biblioteca-viva`, publicada en GitHub Pages. Entregable: `index.html`.
 
 3. **Mapa de archivos.**
    | Archivo | Qué hace | Depende de |
@@ -13,7 +13,7 @@
    | `tests/bateria.py` | Batería automática de dictado sobre todo el acervo | playwright |
    | `tests/casos.md` | Casos aprobados por Eduardo (solo él los modifica) | — |
 
-   Módulos de `index.html`, en orden: datos (`/*DATOS-INICIO*/`…`/*DATOS-FIN*/`) · motor de voz común (`/*VOZ-ACCESIBLE-INICIO*/`…`FIN`, no se edita aquí) · normalización · catálogo e índice · pistas (autor o subserie) · segmentación del dictado · búsqueda · etiquetas · resultado de la tanda · micrófono · lectura en voz alta · historial e informe · apariencia.
+   Módulos de `index.html`, en orden: encabezado con los dos logotipos (`icons/logo-biblioteca.jpg`, `icons/escudo.png`) · selector «¿Qué vas a hacer hoy?» y panel del modo · datos (`/*DATOS-INICIO*/`…`/*DATOS-FIN*/`) · motor de voz común (`/*VOZ-ACCESIBLE-INICIO*/`…`FIN`, no se edita aquí) · normalización · catálogo e índice · pistas (autor o subserie) · segmentación del dictado · búsqueda · etiquetas · resultado de la tanda · micrófono · lectura en voz alta · historial e informe · apariencia · modos de trabajo v29 (antes de «Arranque»).
 
 4. **Funciones compartidas (reutilizar antes de crear otras).**
    - `palabras(texto)`: normaliza (sin acentos, signos ni ceros a la izquierda; números con letra = cifras).
@@ -23,14 +23,20 @@
    - `sobranPalabras(dicho, id)`: detecta dos ejemplares del mismo libro (no se juntan).
    - `buscarLibros(consulta)`: buscador de todo el acervo.
    - `leer` / `guardar`: memoria del celular con manejo de error.
+   - `prepararDictado(texto)` (v29): antes de `identificarTexto`, solo en la pantalla: quita muletillas al inicio del renglón («eh», «ahora sí»), toma la corrección hablada («X, no perdón, Y» → Y), separa la cantidad dicha («tres ejemplares de X», «X por tres») y cambia los nombres guardados en «Nombres como yo los digo» por su folio. La batería llama a `identificarTexto` directo, así que no la afecta.
+   - `extrasModo(tanda, f, b)`: lo que cada modo agrega al renglón del libro. `pintarPanel()`: panel del modo (recuento, huecos, carga, guía, fotos, duplicados, altas).
+   - `cambiosParaRegistro(desde)` / `exportarCambios()`: arman el .zip para el Registro (Excel «Cambios», `cambios.json` y `fotos/`).
+   - `armarZip` acepta texto o `Uint8Array` (para las fotos).
 
-5. **Dependencias autorizadas.** Ninguna en la app. En el generador: openpyxl (Excel) y Pillow (portadas). En las pruebas: playwright.
+5. **Dependencias autorizadas.** Ninguna en la app (v29 usa solo funciones del navegador: IndexedDB para fotos y `BarcodeDetector` para el código de barras, que solo aparece donde el navegador lo tiene). En el generador: openpyxl (Excel) y Pillow (portadas). En las pruebas: playwright.
 
 6. **Datos que guarda (localStorage).**
    | Clave | Contenido |
    |---|---|
-   | `bv-tandas-historial` | `{tandas: [{inicio, fin, texto, filas: [{dicho, estado, id, cands, ubicado, copias, nota, abre, saltos}]}], enPantalla}`. `texto` es el dictado completo. `abre` y `saltos` (desde v28) son opcionales: las tandas anteriores siguen funcionando sin migrar. |
-   | `bv-tandas-ajustes` | Velocidad de lectura, lugar primero, ordenar por estante |
+   | `bv-tandas-historial` | `{tandas: [{inicio, fin, texto, filas: [{dicho, estado, id, cands, ubicado, copias, nota, abre, saltos}]}], enPantalla}`. `texto` es el dictado completo. `abre` y `saltos` (desde v28) son opcionales. Desde v29: la tanda guarda `modo` y `entrepano`; la fila, `estadoFisico`, `situacion`, `fuera`, `noEsta` y `copias` (cantidad dicha); la memoria, `decisiones` (duplicados), `altas`, `fotos` y `exportadoHasta`. Todo es opcional: las tandas anteriores siguen funcionando sin migrar. |
+   | `bv-tandas-ajustes` | Velocidad de lectura, lugar primero, ordenar por estante; desde v29 `modo` y `entrepano` («a-e») |
+   | `bv-tandas-alias` | (v29) `[{dicho, folio}]`: nombres como el profesor dice un libro |
+   | IndexedDB `bv-tandas-fotos` | (v29) fotos reducidas a 1600 px, clave `BV-####_portada` / `BV-####_legal` / `ALTA-…_portada` |
    | `bv-tandas-apariencia` | Tema y tono |
    | `va-*` | Ajustes del motor de voz |
 
@@ -40,13 +46,23 @@
    - Permiso de micrófono negado: lo avisa y sugiere el micrófono del teclado.
    - Folio inexistente: queda como no encontrado; no se agrega.
    - Respaldo que no se puede crear: lo avisa y sugiere «Descargar .txt».
-   - Excel con columnas movidas, quitadas o renombradas: el generador se detiene y dice cuál falta.
+   - Excel con columnas movidas, quitadas o renombradas: el generador se detiene y dice cuál falta. Las columnas que agrega v29 (tipología, categoría SEP, estado físico, ISBN y la hoja «Pendientes de datos») son opcionales: si faltan, la app funciona sin ese dato.
+   - Foto que no se puede guardar (memoria llena): lo avisa. Cámara sin permiso: lo avisa y cierra el lector de código.
+   - Recuento a medias: solo compara los libros contados; los no contados se comparan hasta cerrar la tanda del entrepaño («✓ Tanda acomodada»). Nunca baja la cantidad: propone recontar.
 
 8. **Decisiones y por qué.**
    - Cada pausa del micrófono abre un renglón; un título no continúa en el renglón siguiente al partir el dictado, pero `reunirTitulos` junta después los pedazos que juntos forman con claridad un solo título. Motivo: el micrófono del celular corta los títulos largos y cambia palabras; antes de v28, una palabra mal oída partía el 93 % de los títulos (medido con la batería).
    - Una palabra mal oída solo se descarta si está entre palabras del título, o en la orilla si su pedazo no se parece a ningún libro: así no se pierde un libro de una sola palabra dictado al lado.
    - Un pedazo que por sí solo era otro libro solo se absorbe si está palabra por palabra dentro del título resultante y la puntuación es ≥ 0.93. Nunca se juntan si sobran palabras del título (son dos ejemplares).
    - El informe marca para revisar los libros que salieron de un renglón de dictado que dio más de un libro (posibles colados), sin quitarlos.
+
+8b. **Decisiones de v29.**
+   - El dictado no cambió: mismo micrófono, mismo cuadro y misma identificación; los modos solo agregan pasos después de identificar.
+   - Una sola acción rellena por pantalla («Identificar tanda»); el micrófono pasa a contorno grueso; «Borrar texto» es pequeño, guinda y con «Deshacer» por 10 s.
+   - Paleta de los logotipos (tono «Biblioteca (logotipos)», predeterminado; quien tenía turquesa pasa a él una vez). Cada modo tiene su color, ícono y nombre (no solo color).
+   - La carga de entrepaños cuenta los ejemplares en el estante (Cantidad menos aula, préstamo o tendedero) y la meta de 56 a 65 aplica cuando más de la mitad son Hemeroteca, Vertical o Institucional.
+   - El código de barras de las etiquetas es el folio: la cámara escribe «BV-####» en el dictado.
+   - Por decisión del profesor (18/12/2026) el encabezado lleva los dos logotipos, también el escudo de la escuela.
 
 9. **Restricciones vigentes.**
    - No va en el repositorio ni en la app el nombre de la escuela, su CCT, zona escolar, nombres de personas ni datos de alumnos (solo el nombre de Eduardo).
@@ -58,6 +74,8 @@
     - Media: `recortar(cands)` ya no recorta (devuelve la lista); se puede quitar en la próxima revisión de la segmentación.
     - Baja: el aviso «Dictaste N renglones y salieron M libros» solo descuenta las pausas registradas desde v28.
     - Baja: no existe `AGENTS.md` con reglas oficiales de la app.
+    - Media: la batería (`tests/`) aún no prueba las formas de dictado de v29 (cantidad dicha, correcciones, muletillas, alias); se probaron aparte. Agregarlas cuando Eduardo apruebe los casos.
+    - Baja: el reconocimiento de títulos en inglés pronunciados en español y las revistas repetidas dependen de «Nombres como yo los digo».
 
 11. **Bitácora.**
     | Fecha | Versión | Qué cambió | Qué se eliminó |
@@ -67,3 +85,4 @@
     | 16/12/2026 (tarde) | v28 (solo datos) | Datos regenerados: 6 altas (BV-2417 a BV-2422), título corregido de BV-1495 y 3 portadas; 1,992 libros | Nada (el código no cambió) |
     | 16/12/2026 (tarde, 2) | v28 (solo datos) | Datos regenerados: 7 altas (BV-2423 a BV-2429, cuadernos del Programa Escuelas de Tiempo Completo); 1,999 libros | Nada (el código no cambió) |
     | 17/12/2026 | v28 (solo datos) | Datos regenerados: 11 altas (BV-2430 a BV-2440, cuadernos del Programa Escuelas de Tiempo Completo y Guías alimentarias 2023) y cantidades de BV-2424 y BV-2429; 2,010 libros | Nada (el código no cambió) |
+    | 18/12/2026 | v29 | 11 modos de trabajo con botones redondeados de colores; selector de entrepaño; exportación de cambios para el Registro (.zip con Excel, JSON y fotos); fotos en IndexedDB; lector de código de barras; «Nombres como yo los digo»; cantidad dicha, correcciones y muletillas; órdenes «siguiente entrepaño», «deshacer», «repite», «no está» y estados por voz; encabezado con los dos logotipos y paleta de la biblioteca; guía del entrepaño imprimible | Nada (el dictado y la identificación siguen igual) |
