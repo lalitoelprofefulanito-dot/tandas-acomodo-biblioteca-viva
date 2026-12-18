@@ -31,6 +31,8 @@
 
 - 18/12/2026 (Registro 2026-12-18_a): en el Excel cambió el nombre de la columna «Público dirigido (grado asignado)» → «Grado del Clasificador SEP» y se completó el nivel de exigencia de 137 folios; la app no usa esas columnas, así que solo cambia la fecha de los datos. 2014 libros (2007 con portada). Batería: pasa.
 
+- 18/12/2026 (Registro 2026-12-18_b): autores nuevos o corregidos con la auditoría de las 499 fotos de reportes: BV-0904, BV-0912, BV-0914 y BV-0926 (antes sin autor), BV-0896 (Jordi Sierra i Fabra, antes Tea Stilton), BV-0844 (Czernecki) y BV-0782 (Béatrice Rodriguez). 2014 libros (2007 con portada). Batería: pasa.
+
 ## Lo que sigue (cuando Eduardo lo decida)
 - Con el respaldo del historial, volver a pasar sus dictados reales por v28 y ver qué cambia tanda por tanda.
 - Revisar con él la sección «REVISAR» del informe para corregir el Registro.
