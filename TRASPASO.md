@@ -56,3 +56,7 @@
 
 ## 18/12/2026 · v29.3
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_d.xlsx. Se cruzó el respaldo de Tandas del 18/12/2026 (12:40): ✓ para los 1,341 títulos ya dictados; hoja «Revisión 18-12-2026» con los 675 nunca dictados en grupos A (apartados del tendedero, Anaquel 4), B (fuera del estante según el Registro), C (posiblemente dictados, «por decidir») y D (buscar en su lugar). La app marca «Nunca dictado» en «Ver huecos» y en la guía. Préstamos y Rondas Lectoras siguen pendientes de regenerarse desde la otra cuenta con este Registro.
+
+
+## 18/12/2026 · v29.4
+Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_e.xlsx. Reacomodo propuesto: Libros del Rincón del Anaquel 4 (449 ejemplares) en sus entrepaños 1 a 3, por color SEP (≈150 por entrepaño); los demás 24 entrepaños, de 83 a 89 ejemplares; Anaquel 7 entrepaño 4 fijo. Se entregó PDF de etiquetas de color 2 × 4 cm (64 hojas, 3,032 etiquetas). Folios y «Ubicación» sin cambio.

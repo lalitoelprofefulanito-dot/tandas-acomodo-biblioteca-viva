@@ -3342,14 +3342,17 @@ function huecos(k) {
   return {vistos: vistos.size, total: librosDe(k).length,
     con: faltan.filter(b => b.donde || /extraviado|reparaci/i.test(b.situacion)), sin: faltan.filter(b => !b.donde && !/extraviado|reparaci/i.test(b.situacion))};
 }
-/* Reacomodo parejo (decisión del 18/12/2026): el Anaquel 4 es el de los Libros del Rincón
-   (los apartados del tendedero de la Ronda 3 y los del Rincón que ya estaban ahí). Los informativos se reparten
-   en los anaqueles 1 a 3 y los literarios en los anaqueles 5 a 7; los que salen del Anaquel 4 sin ser del Rincón pasan
-   al inicio del Anaquel 5. Se cuenta el espacio de los libros en Biblioteca de Aula como si estuvieran en el estante.
-   El Anaquel 7, entrepaños 3 y 4 (Hemeroteca, Vertical e Institucional), se queda como está. Mismo cálculo que la hoja
+/* Reacomodo parejo (decisión del 18/12/2026, 2.ª indicación): los Libros del Rincón del Anaquel 4 (los apartados del
+   tendedero de la Ronda 3 y los del Rincón que ya estaban ahí) van en los entrepaños 1 a 3 del Anaquel 4, ordenados por el
+   color de su categoría SEP en el orden del Clasificador. Todo lo demás se reparte parejo, en su orden actual, en los otros
+   entrepaños (anaqueles 1 a 3, Anaquel 4 entrepaño 4 y anaqueles 5 a 7), contando el espacio de los libros en Biblioteca de
+   Aula. Solo el Anaquel 7, entrepaño 4 (materiales delgados), se queda como está. Mismo cálculo que la hoja
    «Reacomodo 18-12-2026» del Registro. */
 const ANAQUEL_RINCON = 4;
-const ENTREPANOS_FIJOS = new Set(['7-3', '7-4']);
+const ENTREPANOS_FIJOS = new Set(['7-4']);
+const ENTREPANOS_RINCON = ['4-1', '4-2', '4-3'];
+const ORDEN_COLOR = Object.keys(COLOR_CATEGORIA);   // orden del Clasificador SEP (Verde … Rojo)
+const ordenColor = b => { const i = ORDEN_COLOR.indexOf(b.categoria); return i < 0 ? ORDEN_COLOR.length : i; };
 const ordenActual = (x, y) => x.anaquel - y.anaquel || x.entrepano - y.entrepano || x.orden - y.orden || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
 function partirParejo(L, n) {
   const tot = L.reduce((t, b) => t + b.cantidad, 0), out = Array.from({length: n}, () => []);
@@ -3362,22 +3365,21 @@ function partirParejo(L, n) {
 }
 function planReacomodo() {
   const enRincon = b => b.rincon4, fijo = b => ENTREPANOS_FIJOS.has(claveEntrepano(b)) && !enRincon(b);
-  const G4 = LIBROS.filter(enRincon).sort(ordenActual);
-  const GA = LIBROS.filter(b => !enRincon(b) && b.anaquel < ANAQUEL_RINCON).sort(ordenActual);
-  const GC = LIBROS.filter(b => !enRincon(b) && b.anaquel >= ANAQUEL_RINCON && !fijo(b)).sort(ordenActual);
+  const G4 = LIBROS.filter(enRincon).sort((x, y) => ordenColor(x) - ordenColor(y) || ordenActual(x, y));
+  const RESTO = LIBROS.filter(b => !enRincon(b) && !fijo(b)).sort(ordenActual);
+  const lugaresResto = [1, 2, 3, 4, 5, 6, 7].flatMap(a => [1, 2, 3, 4].map(e => `${a}-${e}`))
+    .filter(k => !ENTREPANOS_FIJOS.has(k) && !ENTREPANOS_RINCON.includes(k));
   const plan = new Map();
-  [[GA, [1, 2, 3]], [G4, [4]], [GC, [5, 6, 7]]].forEach(([L, anaqueles]) => {
-    const lugares = anaqueles.flatMap(a => [1, 2, 3, 4].map(e => `${a}-${e}`)).filter(k => !ENTREPANOS_FIJOS.has(k));
-    partirParejo(L, lugares.length).forEach((parte, i) => parte.forEach((b, n) => plan.set(b.id, {k: lugares[i], n: n + 1})));
-  });
+  [[RESTO, lugaresResto], [G4, ENTREPANOS_RINCON]].forEach(([L, lugares]) =>
+    partirParejo(L, lugares.length).forEach((parte, i) => parte.forEach((b, n) => plan.set(b.id, {k: lugares[i], n: n + 1}))));
   LIBROS.filter(fijo).forEach(b => plan.set(b.id, {k: claveEntrepano(b), n: b.orden}));
   return plan;
 }
 function movimientoDe(b, destino) {
   const de = claveEntrepano(b);
   if (destino === de) return 'Se queda';
-  if (b.rincon4 && b.anaquel !== ANAQUEL_RINCON) return 'Va al Anaquel 4 (Libros del Rincón del tendedero)';
-  if (b.anaquel === ANAQUEL_RINCON && !b.rincon4) return 'Sale del Anaquel 4 al siguiente (no es del Rincón)';
+  if (b.rincon4 && b.anaquel !== ANAQUEL_RINCON) return 'Va al Anaquel 4 (Libros del Rincón)';
+  if (b.anaquel === ANAQUEL_RINCON && !b.rincon4) return 'Sale del Anaquel 4 (no es del Rincón)';
   const [a1, e1] = de.split('-').map(Number), [a2, e2] = destino.split('-').map(Number);
   return a2 * 10 + e2 < a1 * 10 + e1 ? 'Se recorre al entrepaño anterior' : 'Se recorre al entrepaño siguiente';
 }
@@ -3395,7 +3397,7 @@ const lugarK = k => { const [a, e] = k.split('-'); return `A${a} · E${e}`; };
 function textoSale(c) {
   if (c.fijo) return 'Se queda como está (Hemeroteca, Vertical e Institucional)';
   return Object.entries(c.sale).map(([m, n]) => { const [mov, d] = m.split('|');
-    const t = mov.startsWith('Va al') ? `${n === 1 ? 'va' : 'van'} al Anaquel 4 (Libros del Rincón del tendedero)` : mov.startsWith('Sale') ? `${n === 1 ? 'sale' : 'salen'} del Anaquel 4 al siguiente porque no ${n === 1 ? 'es' : 'son'} del Rincón` : mov.replace('Se recorre', n === 1 ? 'se recorre' : 'se recorren');
+    const t = mov.startsWith('Va al') ? `${n === 1 ? 'va' : 'van'} al Anaquel 4 (Libros del Rincón)` : mov.startsWith('Sale') ? `${n === 1 ? 'sale' : 'salen'} del Anaquel 4 porque no ${n === 1 ? 'es' : 'son'} del Rincón` : mov.replace('Se recorre', n === 1 ? 'se recorre' : 'se recorren');
     return `${n} ${t} (${lugarK(d)})`; }).join('; ') || 'Nada';
 }
 const textoEntra = c => c.fijo ? 'Nada' : Object.entries(c.entra).map(([o, n]) => `${n} de ${lugarK(o)}`).join('; ') || 'Nada';
@@ -3427,10 +3429,10 @@ function pintarPanel() {
     }
   } else if (m.id === 'carga') {
     const C = cargas(), movs = propuestaReacomodo();
-    h = `<p>El <b>Anaquel 4</b> es el de los Libros del Rincón (decisión del 18/12/2026; su orden se confirma al regresar de vacaciones). Los demás entrepaños se emparejan contando el espacio de los libros que están en las Bibliotecas de Aula. El Anaquel 7, entrepaños 3 y 4, se queda como está.</p>`
+    h = `<p>Los <b>Libros del Rincón</b> van en el <b>Anaquel 4, entrepaños 1 a 3</b>, ordenados por el color de su categoría SEP (decisión del 18/12/2026). Todos los demás entrepaños se emparejan en su orden actual, contando el espacio de los libros que están en las Bibliotecas de Aula. Solo el Anaquel 7, entrepaño 4, se queda como está. Los folios no cambian.</p>`
       + C.map(c => `<details class="mas-opciones"><summary>${nombreEntrepano(c.k)} · ${c.hoy} → ${c.propuesto} ejemplares</summary>
           <p><b>Sale:</b> ${esc(textoSale(c))}</p><p><b>Entra:</b> ${esc(textoEntra(c))}</p>
-          ${c.fijo ? '' : `<ol>${movs.filter(x => x.de === c.k || x.a === c.k).map(x => `<li class="nota">${x.b.id} · ${esc(x.b.titulo)}: ${lugarK(x.de)} → ${lugarK(x.a)}, N.º ${x.n}${x.a.startsWith('4-') ? ' (provisional)' : ''}</li>`).join('')}</ol>`}</details>`).join('')
+          ${c.fijo ? '' : `<ol>${movs.filter(x => x.de === c.k || x.a === c.k).map(x => `<li class="nota">${x.b.id} · ${esc(x.b.titulo)}: ${lugarK(x.de)} → ${lugarK(x.a)}, N.º ${x.n}</li>`).join('')}</ol>`}</details>`).join('')
       + `<p class="ayuda">Es una propuesta: no cambia nada en el Registro. Con «Exportar cambios» sale la lista de ${movs.length} libros que se mueven.</p>`;
   } else if (m.id === 'guia') {
     if (!k) h = pide; else {
@@ -3494,7 +3496,7 @@ function cambiosParaRegistro(desde) {
     `Alta propuesta · ${a.categoria} · lugar sugerido ${a.lugar ? nombreEntrepano(a.lugar) : '—'}`, `Dictado: «${a.dicho}» · fotos: ${(a.fotos || []).map(x => x + '.jpg').join(', ') || 'ninguna'}`]));
   Object.entries(memoria.fotos).filter(([, v]) => v.fecha > desde && /^BV-/.test(v.folio)).forEach(([k, v]) => { const b = POR_ID.get(v.folio);
     R.push([fecha(v.fecha), 'Fotografiar pendientes', v.folio, b ? b.titulo : '', v.tipo === 'portada' ? 'Foto de portada' : 'Foto de página legal', `fotos/${k}.jpg${b && b.faltan ? ' · le falta: ' + b.faltan : ''}`]); });
-  if (ajustes.modo === 'carga') propuestaReacomodo().forEach(x => R.push([fecha(Date.now()), 'Ver carga de entrepaños', x.b.id, x.b.titulo, `Propuesta: ${x.mov.toLowerCase()} · de ${nombreEntrepano(x.de)} a ${nombreEntrepano(x.a)}, N.º ${x.n}${x.a.startsWith('4-') ? ' (provisional)' : ''}`, 'Solo propuesta (hoja «Reacomodo 18-12-2026»)']));
+  if (ajustes.modo === 'carga') propuestaReacomodo().forEach(x => R.push([fecha(Date.now()), 'Ver carga de entrepaños', x.b.id, x.b.titulo, `Propuesta: ${x.mov.toLowerCase()} · de ${nombreEntrepano(x.de)} a ${nombreEntrepano(x.a)}, N.º ${x.n}`, 'Solo propuesta (hoja «Reacomodo 18-12-2026»)']));
   return R;
 }
 async function exportarCambios() {

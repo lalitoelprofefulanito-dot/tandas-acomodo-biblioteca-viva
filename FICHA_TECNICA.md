@@ -95,3 +95,8 @@
 - `nuncaDictado(b)`: sin ✓ en el Registro y sin aparecer en ninguna tanda guardada en el celular.
 - «Ver huecos» pone primero los que nunca se han dictado, con la etiqueta «Nunca dictado»; la «Guía del entrepaño» dice cuántos hay y los marca en su portada.
 - Datos: Registro 2026-12-18_d (1,341 títulos ya dictados marcados con ✓; hoja «Revisión 18-12-2026» con los 675 nunca dictados).
+
+
+## v29.4 (18/12/2026) — Rincón en el Anaquel 4, entrepaños 1 a 3, por color
+- `planReacomodo()`: los Libros del Rincón del Anaquel 4 (`rincon4`) van a 4-1, 4-2 y 4-3 ordenados por `ordenColor` (orden del Clasificador SEP = orden de `COLOR_CATEGORIA`) y luego por su lugar actual; todo lo demás, en su orden actual, se reparte parejo en los otros 24 entrepaños. `ENTREPANOS_FIJOS` = solo 7-4.
+- Datos: Registro 2026-12-18_e (hoja «Reacomodo 18-12-2026» rehecha, con columna de color). Plan idéntico al del Registro (0 diferencias en 2,014 libros).
