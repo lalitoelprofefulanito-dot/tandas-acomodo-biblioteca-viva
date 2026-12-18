@@ -42,7 +42,7 @@ LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v29.2"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v29.3"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -126,12 +126,14 @@ def leer_registro(libro):
 
 
 def leer_acomodo(libro):
-    """Devuelve {folio: (orden, donde_esta_hoy)}; ignora filas de título intercaladas."""
-    acomodo, col = {}, None
+    """Devuelve {folio: (orden, donde_esta_hoy, palomita ✓)}; ignora filas de título intercaladas."""
+    acomodo, col, col_visto = {}, None, None
     for fila in libro["Acomodo por anaquel"].iter_rows(values_only=True):
         if col is None:   # el renglón de encabezados está debajo del título de la hoja
             if any(texto(c) == "ID" for c in fila):
                 col = columnas([texto(c) for c in fila], COLUMNAS_ACOMODO, "Acomodo por anaquel")
+                # Columna ✓ (opcional): el libro ya se colocó o ya se dictó en Tandas de acomodo
+                col_visto = next((i for i, c in enumerate(fila) if texto(c) == "✓"), None)
             continue
         folio = texto(fila[col["id"]]) if len(fila) > max(col.values()) else ""
         if not PATRON_ID.fullmatch(folio):
@@ -140,7 +142,8 @@ def leer_acomodo(libro):
             orden = int(float(texto(fila[col["orden"]])))
         except ValueError:
             orden = 9999
-        acomodo[folio] = (orden, texto(fila[col["donde"]]))
+        visto = 1 if col_visto is not None and texto(fila[col_visto]) == "✓" else 0
+        acomodo[folio] = (orden, texto(fila[col["donde"]]), visto)
     if col is None:
         sys.exit("En la hoja «Acomodo por anaquel» no encuentro el renglón de encabezados (con «ID»). No generé nada.")
     return acomodo
@@ -292,7 +295,7 @@ def main():
     marca = {p.stem: hashlib.sha1(p.read_bytes()).hexdigest()[:10] for p in carpeta_portadas.glob("*.jpg")}
     acervo, sin_acomodo = [], []
     for datos in registro.values():
-        orden, donde = acomodo.get(datos["id"], (9999, ""))
+        orden, donde, visto = acomodo.get(datos["id"], (9999, "", 0))
         if datos["id"] not in acomodo:
             sin_acomodo.append(datos["id"])
         acervo.append([datos["id"], datos["titulo"], datos["autor"], datos["cantidad"], datos["anaquel"],
@@ -302,7 +305,9 @@ def main():
                        datos["tipologia"], datos["categoria"], datos["estado"], datos["situacion"],
                        pendientes.get(datos["id"], ""), datos["isbn"],
                        # Anaquel 4 de los Libros del Rincón (1 = le pertenece)
-                       1 if datos["rincon"] and (datos["anaquel"] == ANAQUEL_RINCON or datos["id"] in tendedero) else 0])
+                       1 if datos["rincon"] and (datos["anaquel"] == ANAQUEL_RINCON or datos["id"] in tendedero) else 0,
+                       # desde v29.3: 1 = ya tiene ✓ en «Acomodo por anaquel» (colocado o dictado en una tanda)
+                       visto])
     acervo.sort(key=lambda libro_: libro_[0])
 
     fecha = fecha_de_datos(ruta_excel)

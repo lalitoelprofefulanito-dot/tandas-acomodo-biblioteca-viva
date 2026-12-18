@@ -88,3 +88,10 @@
     | 18/12/2026 | v29 | 11 modos de trabajo con botones redondeados de colores; selector de entrepaño; exportación de cambios para el Registro (.zip con Excel, JSON y fotos); fotos en IndexedDB; lector de código de barras; «Nombres como yo los digo»; cantidad dicha, correcciones y muletillas; órdenes «siguiente entrepaño», «deshacer», «repite», «no está» y estados por voz; encabezado con los dos logotipos y paleta de la biblioteca; guía del entrepaño imprimible | Nada (el dictado y la identificación siguen igual) |
     | 18/12/2026 | v29.1 | Guía del entrepaño: pie de cada portada con el color de etiqueta de su categoría SEP (hoja «Catalogos»), cantidad de ejemplares del acervo y leyenda de colores; encabezado con títulos y ejemplares del acervo; igual en la hoja impresa | Nada |
     | 18/12/2026 | v29.2 | «Ver carga de entrepaños»: Anaquel 4 para Libros del Rincón, reparto parejo por grupos con espacio para los libros de aula y explicación por entrepaño (qué sale, qué entra y a dónde); generador lee «Procedencia» y la hoja «Ronda 3 · Tendedero» | La meta fija de 76 a 88 ejemplares y la propuesta anterior por exceso |
+
+
+## v29.3 (18/12/2026) — Libros nunca dictados
+- `generar_app.py` lee la columna «✓» de «Acomodo por anaquel» (opcional) y la guarda en el campo 18 de ACERVO (`visto`).
+- `nuncaDictado(b)`: sin ✓ en el Registro y sin aparecer en ninguna tanda guardada en el celular.
+- «Ver huecos» pone primero los que nunca se han dictado, con la etiqueta «Nunca dictado»; la «Guía del entrepaño» dice cuántos hay y los marca en su portada.
+- Datos: Registro 2026-12-18_d (1,341 títulos ya dictados marcados con ✓; hoja «Revisión 18-12-2026» con los 675 nunca dictados).
