@@ -42,7 +42,10 @@
 
 - 18/12/2026 (v29.1): la guía del entrepaño pinta el pie de cada portada con el color de su categoría SEP y muestra los ejemplares del acervo; el encabezado dice 2,014 títulos y 2,710 ejemplares.
 
+- 18/12/2026 (v29.2, Registro 2026-12-18_c): el Anaquel 4 queda para Libros del Rincón; 170 apartados del tendedero dicen «Apartado del tendedero · Anaquel 4, entrepaños 2 y 3 (orden por confirmar)»; «Ver carga» propone el reacomodo parejo igual que la hoja «Reacomodo 18-12-2026».
+
 ## Lo que sigue (cuando Eduardo lo decida)
+- Al regresar de vacaciones: dictar el orden del Anaquel 4 y aplicar el reacomodo a la columna «Ubicación» del Registro (y etiquetas).
 - Probar cada modo con un entrepaño real y decir dónde dudó.
 - Aprobar casos de prueba de v29 para `tests/` (cantidad dicha, correcciones, alias).
 - Pasar al Registro el primer .zip de «Exportar cambios».

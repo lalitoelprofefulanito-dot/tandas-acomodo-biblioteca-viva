@@ -42,7 +42,7 @@ LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v29.1"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v29.2"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -54,7 +54,7 @@ NS_RICO_REL = "{http://schemas.microsoft.com/office/spreadsheetml/2022/richvalue
 COLUMNAS_REGISTRO = {"ubicacion": ("Ubicación", "Ubitación"), "id": ("Id",), "titulo": ("Título",), "cantidad": ("Cantidad",),
                      "autor": ("Autor",), "situacion": ("Situación",), "portada": ("Portada",)}
 # Columnas que usan los modos de v29. Son opcionales: si falta alguna, la app funciona sin ese dato.
-OPCIONALES_REGISTRO = {"tipologia": ("Tipología",), "categoria": ("Categoría SEP",), "estado": ("Estado físico",),
+OPCIONALES_REGISTRO = {"procedencia": ("Procedencia",), "tipologia": ("Tipología",), "categoria": ("Categoría SEP",), "estado": ("Estado físico",),
                        "isbn13": ("ISBN-13",), "isbn10": ("ISBN-10",)}
 COLUMNAS_PENDIENTES = {"id": ("ID",), "autor": ("Autor",), "editorial": ("Editorial",), "anio": ("Año",), "resena": ("Reseña",)}
 COLUMNAS_ACOMODO = {"orden": ("Orden",), "id": ("ID",), "donde": ("Dónde está hoy",)}
@@ -120,6 +120,7 @@ def leer_registro(libro):
             "cantidad": cantidad, "anaquel": int(lugar.group(1)), "entrepano": int(lugar.group(2)),
             "tipologia": dato(fila, "tipologia"), "categoria": dato(fila, "categoria"), "estado": dato(fila, "estado"),
             "situacion": texto(fila[col['situacion']]), "isbn": dato(fila, "isbn13") or dato(fila, "isbn10"),
+            "rincon": "rincón" in dato(fila, "procedencia").lower(),
         }
     return filas, omitidos, reg_subserie is not None, get_column_letter(col["portada"] + 1)
 
@@ -159,6 +160,29 @@ def leer_pendientes(libro):
         if PATRON_ID.fullmatch(folio):
             faltan[folio] = ",".join(n for n in ("autor", "editorial", "anio", "resena") if texto(fila[col[n]]) == "Falta").replace("anio", "año").replace("resena", "reseña")
     return faltan
+
+
+# Decisión del 18/12/2026: el Anaquel 4 es el de los Libros del Rincón. Le pertenecen los Libros del Rincón que ya
+# están en ese anaquel y los apartados del tendedero de la Ronda 3 (lista vigente de la hoja, antes de «Libros que salieron»).
+ANAQUEL_RINCON = 4
+HOJA_TENDEDERO = "Ronda 3 · Tendedero"
+
+
+def leer_tendedero(libro):
+    if HOJA_TENDEDERO not in libro.sheetnames:
+        return set()
+    folios, col = set(), None
+    for fila in libro[HOJA_TENDEDERO].iter_rows(values_only=True):
+        textos = [texto(c) for c in fila]
+        if textos and textos[0].startswith("Libros que salieron"):
+            break
+        if col is None:
+            if "Folio" in textos:
+                col = textos.index("Folio")
+            continue
+        if col < len(textos) and PATRON_ID.fullmatch(textos[col]):
+            folios.add(textos[col])
+    return folios
 
 
 def ruta_de_hoja(paquete, nombre):
@@ -244,6 +268,7 @@ def main():
     registro, omitidos, hay_columna_subserie, letra_portada = leer_registro(libro)
     acomodo = leer_acomodo(libro)
     pendientes = leer_pendientes(libro)
+    tendedero = leer_tendedero(libro)
     libro.close()
 
     carpeta_portadas.mkdir(exist_ok=True)
@@ -275,7 +300,9 @@ def main():
                        marca.get(datos["id"], ""), datos["subserie"],
                        # desde v29: tipología, categoría SEP, estado físico, situación, lo que le falta, ISBN
                        datos["tipologia"], datos["categoria"], datos["estado"], datos["situacion"],
-                       pendientes.get(datos["id"], ""), datos["isbn"]])
+                       pendientes.get(datos["id"], ""), datos["isbn"],
+                       # Anaquel 4 de los Libros del Rincón (1 = le pertenece)
+                       1 if datos["rincon"] and (datos["anaquel"] == ANAQUEL_RINCON or datos["id"] in tendedero) else 0])
     acervo.sort(key=lambda libro_: libro_[0])
 
     fecha = fecha_de_datos(ruta_excel)
