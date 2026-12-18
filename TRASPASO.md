@@ -60,3 +60,7 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_d.xlsx. Se cruzó el
 
 ## 18/12/2026 · v29.4
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_e.xlsx. Reacomodo propuesto: Libros del Rincón del Anaquel 4 (449 ejemplares) en sus entrepaños 1 a 3, por color SEP (≈150 por entrepaño); los demás 24 entrepaños, de 83 a 89 ejemplares; Anaquel 7 entrepaño 4 fijo. Se entregó PDF de etiquetas de color 2 × 4 cm (64 hojas, 3,032 etiquetas). Folios y «Ubicación» sin cambio.
+
+
+## 18/12/2026 · v29.5 (vigente)
+Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicación del día: TODOS los Libros del Rincón (689 títulos, 842 ejemplares) en el Anaquel 4 completo, por color SEP; solo cuentan los 467 que estarán en el estante (≈117 por entrepaño); los de aula no ocupan lugar este ciclo. Lo demás ≈73 por entrepaño en anaqueles 1-3 y 5-7; Anaquel 7 entrepaño 4 fijo. Etiquetas vigentes: Etiquetas_color_lomo_1.5x4cm_2026-12-18.pdf.
