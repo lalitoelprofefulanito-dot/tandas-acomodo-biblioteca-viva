@@ -100,3 +100,9 @@
 ## v29.4 (18/12/2026) — Rincón en el Anaquel 4, entrepaños 1 a 3, por color
 - `planReacomodo()`: los Libros del Rincón del Anaquel 4 (`rincon4`) van a 4-1, 4-2 y 4-3 ordenados por `ordenColor` (orden del Clasificador SEP = orden de `COLOR_CATEGORIA`) y luego por su lugar actual; todo lo demás, en su orden actual, se reparte parejo en los otros 24 entrepaños. `ENTREPANOS_FIJOS` = solo 7-4.
 - Datos: Registro 2026-12-18_e (hoja «Reacomodo 18-12-2026» rehecha, con columna de color). Plan idéntico al del Registro (0 diferencias en 2,014 libros).
+
+
+## v29.5 (18/12/2026) — Todos los Libros del Rincón en el Anaquel 4
+- `rincon4` (campo 17) = todo libro con procedencia «Libros del Rincón», salvo el Anaquel 7, entrepaño 4 (fijo).
+- `planReacomodo()`: el Rincón va a 4-1…4-4 por `ordenColor`, repartido por los ejemplares que estarán en el estante (`cantidad - enAula(b)`); lo demás se reparte en 1-1…3-4 y 5-1…7-3 con `cantidad`. `partirParejo` acepta una función de peso.
+- Datos: Registro 2026-12-18_f. Plan idéntico al del Registro (0 diferencias en 2,014 libros).
