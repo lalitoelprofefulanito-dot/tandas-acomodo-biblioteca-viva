@@ -1,6 +1,6 @@
 # Traspaso · Tandas de acomodo
 
-**Estado al 17/12/2026: v28 publicada.** Datos del Registro del 17/12/2026 (altas BV-2409 a BV-2440 y portadas nuevas), con 2,010 libros. La batería pasa con estos datos.
+**Estado al 18/12/2026: v29 publicada.** Datos del Registro 2026-12-18_b, con 2,014 libros. La batería pasa.
 
 ## Qué se hizo en v28
 - La identificación tolera una palabra mal oída y las pausas a la mitad de un título (`reunirTitulos`).
@@ -33,7 +33,17 @@
 
 - 18/12/2026 (Registro 2026-12-18_b): autores nuevos o corregidos con la auditoría de las 499 fotos de reportes: BV-0904, BV-0912, BV-0914 y BV-0926 (antes sin autor), BV-0896 (Jordi Sierra i Fabra, antes Tea Stilton), BV-0844 (Czernecki) y BV-0782 (Béatrice Rodriguez). 2014 libros (2007 con portada). Batería: pasa.
 
+## Qué se hizo en v29 (18/12/2026)
+- Plan aprobado: «Plan de transformación de Tandas de acomodo» (PDF del 18/12/2026), las 10 funciones en una sola entrega.
+- Modos: Acomodar tanda, Registrar devolución, Revisar estado, Avisar fuera de lugar, Contar entrepaño, Ver huecos, Ver carga de entrepaños, Fotografiar pendientes, Revisar duplicados, Preparar alta y Guía del entrepaño.
+- «📤 Exportar cambios para el Registro» (en Historial e informe y en el panel del modo): el .zip se entrega para pasarlo al Registro con sus reglas.
+- `generar_app.py` agrega a cada libro: tipología, categoría SEP, estado físico, situación, lo que le falta (hoja «Pendientes de datos») e ISBN.
+- Probado en un celular simulado (390 px): los 11 modos, la exportación, el alias, la cantidad dicha, la corrección hablada, «Deshacer» y la hoja imprimible. Batería: pasa.
+
 ## Lo que sigue (cuando Eduardo lo decida)
+- Probar cada modo con un entrepaño real y decir dónde dudó.
+- Aprobar casos de prueba de v29 para `tests/` (cantidad dicha, correcciones, alias).
+- Pasar al Registro el primer .zip de «Exportar cambios».
 - Con el respaldo del historial, volver a pasar sus dictados reales por v28 y ver qué cambia tanda por tanda.
 - Revisar con él la sección «REVISAR» del informe para corregir el Registro.
 - Caso 7 de `tests/casos.md`: no se puede probar mientras la app Rondas no esté publicada.

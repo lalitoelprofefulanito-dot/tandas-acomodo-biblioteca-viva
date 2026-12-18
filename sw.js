@@ -2,13 +2,13 @@
 // La página se guarda en CACHE (cambia con cada actualización). Las portadas se guardan aparte, en
 // CACHE_PORTADAS, que NO se borra al actualizar: cada portada lleva en su dirección la marca de su propia
 // imagen (?v=…), así que solo se vuelve a descargar la que cambió.
-const CACHE = 'tandas-bv-2026-12-18b-2014-v28';
+const CACHE = 'tandas-bv-2026-12-18-2014-v29';
 const CACHE_PORTADAS = 'tandas-bv-portadas';
 const ES_PORTADA = url => url.pathname.includes('/portadas/');
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icons/192.png', './icons/512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icons/192.png', './icons/512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/logo-biblioteca.jpg', './icons/escudo.png'])));
 });
 
 self.addEventListener('activate', e => e.waitUntil(
