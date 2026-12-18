@@ -162,20 +162,24 @@ button.peligro.pequeno{border-color:var(--guinda);color:var(--guinda)}
 .guia figure img,.guia .sinportada{width:100%;height:110px;object-fit:cover;border-radius:6px}
 .guia figure.puesto{opacity:.45}.guia figure.puesto::after{content:"✓";position:absolute;top:2px;right:6px;font-size:1.4rem;color:var(--verde);font-weight:800}
 .guia figure.sigue{border:4px solid var(--c,var(--acento))}
+.guia figcaption{border-radius:6px;padding:3px 2px;margin-top:4px;font-weight:700;border:1px solid #000}
 .guia figcaption b{display:block;font-size:.95rem}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.leyenda span{border-radius:999px;padding:4px 10px;font-weight:700;font-size:.8rem;border:1px solid #000}
 .dup{display:flex;gap:8px;align-items:center;margin-top:6px}
 .dup img,.dup .sinportada{width:48px;height:66px}
 .alta input,.alta select{width:100%;min-height:52px;font-size:1.05rem;padding:8px;border:2px solid var(--acento);border-radius:12px;background:var(--papel);margin-top:6px}
 #escaner video{width:100%;border-radius:12px;margin-top:8px;background:#000}
 #imprimible{display:none}
 @media print{
+  html,body{background:#fff!important}
   body>*:not(#imprimible){display:none!important}
   #imprimible{display:block!important;font-family:Arial,"Liberation Sans",sans-serif;color:#000}
   #imprimible h1{font-size:20pt;margin:0 0 6mm}
   #imprimible .hoja{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm}
   #imprimible figure{margin:0;text-align:center;break-inside:avoid;border:1px solid #000;padding:2mm}
   #imprimible img{width:100%;height:42mm;object-fit:cover}
-  #imprimible figcaption{font-size:14pt;font-weight:700}
+  #imprimible figcaption{font-size:14pt;font-weight:700;padding:1mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:letter;margin:10mm}
 }
 </style>
@@ -3031,6 +3035,17 @@ const CATEGORIAS = ['Ciencias físicoquímicas', 'La naturaleza y El cuerpo', 'L
   'Las personas, historias del pasado', 'Los lugares, la Tierra y el espacio', 'Las Artes y los Oficios', 'Los juegos, actividades y experimentos',
   'Las palabras (Diccionarios, enciclopedias, atlas y almanaques)', 'Narrativa', 'Poesía', 'Teatro'];
 const DELGADOS = new Set(['Hemeroteca', 'Vertical', 'Institucional']);
+// Color de etiqueta de cada categoría SEP (hoja «Catalogos» del Registro). El texto va en negro o blanco según el fondo.
+const COLOR_CATEGORIA = {
+  'Ciencias físicoquímicas': ['Verde', '#2e8b3a', '#fff'], 'La naturaleza y El cuerpo': ['Azul cielo', '#7ec8f0', '#000'],
+  'Los números y las formas (Matemáticas)': ['Rosa claro', '#f4b6cc', '#000'], 'Los objetos y su funcionamiento (Tecnología)': ['Gris claro', '#c9c9c9', '#000'],
+  'Las personas, historias del pasado': ['Café', '#7a4a21', '#fff'], 'Los lugares, la Tierra y el espacio': ['Morado', '#6a3d9a', '#fff'],
+  'Las Artes y los Oficios': ['Gris oscuro', '#4a4a4a', '#fff'], 'Los juegos, actividades y experimentos': ['Amarillo', '#f2d230', '#000'],
+  'Las palabras (Diccionarios, enciclopedias, atlas y almanaques)': ['Lila', '#b99de0', '#000'], 'Narrativa': ['Azul', '#1f4fa8', '#fff'],
+  'Poesía': ['Rosa', '#c2185b', '#fff'], 'Teatro': ['Rojo', '#c62828', '#fff']};
+const colorDe = b => COLOR_CATEGORIA[b.categoria] || ['Sin categoría', '#ffffff', '#000'];
+const estiloCategoria = b => { const [, fondo, letra] = colorDe(b); return `background:${fondo};color:${letra}`; };
+const ejemplares = n => `${n} ${n === 1 ? 'ejemplar' : 'ejemplares'}`;
 const DUPLICADOS_DECIDIDOS = new Set(['BV-1438|BV-2332']);   // ya decididos por el profesor: libros distintos
 if (!MODOS.some(m => m.id === ajustes.modo)) ajustes.modo = 'acomodar';
 if (typeof ajustes.entrepano !== 'string') ajustes.entrepano = '';
@@ -3374,9 +3389,12 @@ function pintarPanel() {
   } else if (m.id === 'guia') {
     if (!k) h = pide; else {
       const puestos = contadosEn(k), L = librosDe(k), sigue = L.find(b => !puestos[b.id] && fueraDelEstante(b) < b.cantidad);
-      h = `<p><b>${nombreEntrepano(k)}</b>: ${Object.keys(puestos).length} de ${L.length} ya dictados hoy. ${sigue ? `Sigue: <b>${esc(sigue.titulo)}</b> (N.º ${sigue.orden}).` : '¡Entrepaño completo!'}</p>`
+      const cats = [...new Set(L.map(b => b.categoria || ''))];
+      h = `<p><b>${nombreEntrepano(k)}</b>: ${L.length} títulos · ${ejemplares(L.reduce((t, b) => t + b.cantidad, 0))} en el acervo. ${Object.keys(puestos).length} de ${L.length} ya dictados hoy. ${sigue ? `Sigue: <b>${esc(sigue.titulo)}</b> (N.º ${sigue.orden}).` : '¡Entrepaño completo!'}</p>`
+        + `<div class="leyenda">${cats.map(c => { const [nom, fondo, letra] = COLOR_CATEGORIA[c] || ['Sin categoría', '#ffffff', '#000']; return `<span style="background:${fondo};color:${letra}">${esc(nom)} · ${esc(c || 'sin categoría SEP')}</span>`; }).join('')}</div>`
+        + `<p class="ayuda">Si un libro no coincide con su registro (cantidad, estado o lugar), díctalo abajo en «1. Dicta la tanda» con el modo que corresponda y exporta los cambios para el Registro.</p>`
         + `<div class="fila-botones"><button id="imprimirGuia" class="pequeno">🖨 Imprimir hoja de portadas</button></div>`
-        + `<div class="guia">${L.map(b => `<figure class="${puestos[b.id] ? 'puesto' : ''}${b === sigue ? ' sigue' : ''}">${portadaHTML(b)}<figcaption><b>N.º ${b.orden}</b>${b.id}${b.donde ? `<br>${fueraDelEstante(b)} de ${b.cantidad} fuera` : ''}</figcaption></figure>`).join('')}</div>`;
+        + `<div class="guia">${L.map(b => `<figure class="${puestos[b.id] ? 'puesto' : ''}${b === sigue ? ' sigue' : ''}">${portadaHTML(b)}<figcaption style="${estiloCategoria(b)}"><b>N.º ${b.orden}</b>${b.id}<br>Acervo: ${ejemplares(b.cantidad)}${b.donde ? `<br>${fueraDelEstante(b)} fuera` : ''}</figcaption></figure>`).join('')}</div>`;
     }
   } else if (m.id === 'fotos') {
     const n = Object.keys(memoria.fotos).length;
@@ -3396,7 +3414,7 @@ $('panelModo').addEventListener('click', e => {
 });
 function imprimirGuia() {
   const k = ajustes.entrepano, L = librosDe(k);
-  $('imprimible').innerHTML = `<h1>${nombreEntrepano(k)} · ${L.length} títulos</h1><div class="hoja">${L.map(b => `<figure>${b.portada ? `<img src="portadas/${b.id}.jpg?v=${b.portada}" alt="">` : '<div style="height:42mm;border:1px dashed #000">Sin portada</div>'}<figcaption>N.º ${b.orden} · ${b.id}${b.donde ? `<br>(${fueraDelEstante(b)} de ${b.cantidad} fuera)` : ''}</figcaption></figure>`).join('')}</div>`;
+  $('imprimible').innerHTML = `<h1>${nombreEntrepano(k)} · ${L.length} títulos · ${ejemplares(L.reduce((t, b) => t + b.cantidad, 0))}</h1><div class="hoja">${L.map(b => `<figure>${b.portada ? `<img src="portadas/${b.id}.jpg?v=${b.portada}" alt="">` : '<div style="height:42mm;border:1px dashed #000">Sin portada</div>'}<figcaption style="${estiloCategoria(b)}">N.º ${b.orden} · ${b.id}<br>${ejemplares(b.cantidad)}${b.donde ? ` (${fueraDelEstante(b)} fuera)` : ''}</figcaption></figure>`).join('')}</div>`;
   const imgs = [...$('imprimible').querySelectorAll('img')];
   Promise.all(imgs.map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
 }
@@ -3495,7 +3513,7 @@ pintarModos();
 pintarAlias();
 
 /* ───────────── Arranque ───────────── */
-$('acervo').textContent = `${LIBROS.length.toLocaleString('es-MX')} libros · Registro del ${FECHA_DATOS.split('-').reverse().join('/')}`;
+$('acervo').textContent = `${LIBROS.length.toLocaleString('es-MX')} títulos · ${LIBROS.reduce((t, b) => t + b.cantidad, 0).toLocaleString('es-MX')} ejemplares · Registro del ${FECHA_DATOS.split('-').reverse().join('/')}`;
 $('velocidad').value = ajustes.velocidad;
 $('velocidadTexto').textContent = ajustes.velocidad.toFixed(1) + '×';
 $('lugarPrimero').checked = ajustes.lugarPrimero;

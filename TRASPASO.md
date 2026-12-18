@@ -40,6 +40,8 @@
 - `generar_app.py` agrega a cada libro: tipología, categoría SEP, estado físico, situación, lo que le falta (hoja «Pendientes de datos») e ISBN.
 - Probado en un celular simulado (390 px): los 11 modos, la exportación, el alias, la cantidad dicha, la corrección hablada, «Deshacer» y la hoja imprimible. Batería: pasa.
 
+- 18/12/2026 (v29.1): la guía del entrepaño pinta el pie de cada portada con el color de su categoría SEP y muestra los ejemplares del acervo; el encabezado dice 2,014 títulos y 2,710 ejemplares.
+
 ## Lo que sigue (cuando Eduardo lo decida)
 - Probar cada modo con un entrepaño real y decir dónde dudó.
 - Aprobar casos de prueba de v29 para `tests/` (cantidad dicha, correcciones, alias).
