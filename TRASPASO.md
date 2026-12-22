@@ -64,3 +64,7 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_e.xlsx. Reacomodo pr
 
 ## 18/12/2026 · v29.5 (vigente)
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicación del día: TODOS los Libros del Rincón (689 títulos, 842 ejemplares) en el Anaquel 4 completo, por color SEP; solo cuentan los 467 que estarán en el estante (≈117 por entrepaño); los de aula no ocupan lugar este ciclo. Lo demás ≈73 por entrepaño en anaqueles 1-3 y 5-7; Anaquel 7 entrepaño 4 fijo. Etiquetas vigentes: Etiquetas_color_lomo_1.5x4cm_2026-12-18.pdf.
+
+
+## 21/12/2026 · datos del Registro 2026-12-21_a (v29.5, sin cambios de código)
+Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-21_a.xlsx (sustituye a 2026-12-19_b). Entraron las reseñas y datos faltantes del 22/12 (407 cambios en 285 libros). En la app cambian 10 títulos (p. ej. BV-1547 «Pateando lunas», antes «Patinando lunas»; BV-1521 «Frisco, con F de fuego»; BV-0164 «¡Saaalud! Hablemos de influenza») y 36 autores, y «lo que le falta» de 190 libros. También entran los datos del 19/12 (Registro 2026-12-19_b), que no se habían pasado a la app. 2014 libros (2007 con portada). Batería: pasa. Préstamos y Rondas Lectoras: pendientes de regenerarse desde la otra cuenta (esta no tiene acceso a esos repositorios).
