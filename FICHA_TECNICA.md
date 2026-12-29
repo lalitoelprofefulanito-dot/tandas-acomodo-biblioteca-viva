@@ -2,7 +2,7 @@
 
 1. **Qué es y para quién.** App web para acomodar libros por tandas: se dictan los títulos de una pila y la app dice el anaquel, el entrepaño y el N.º de acomodo de cada uno, los lee en voz alta y descarga el Excel de etiquetas. Desde v29 tiene 11 modos de trabajo (acomodar, devolución, estado, fuera de lugar, recuento, huecos, carga, fotos de pendientes, duplicados, altas y guía del entrepaño) que exportan sus cambios para el Registro. La usa el Prof. Eduardo Kantún Martínez en el celular.
 
-2. **Versión vigente y dónde vive.** v29 (18/12/2026). Repositorio `tandas-acomodo-biblioteca-viva`, publicada en GitHub Pages. Entregable: `index.html`.
+2. **Versión vigente y dónde vive.** v29.6 (29/12/2026). Repositorio `tandas-acomodo-biblioteca-viva`, publicada en GitHub Pages. Entregable: `index.html`.
 
 3. **Mapa de archivos.**
    | Archivo | Qué hace | Depende de |
@@ -114,3 +114,4 @@
 - `index.html`: `nombreAnaquel`, `anaquelDicho` y `siglaAnaquel` son las únicas funciones que nombran un lugar («Librero de madera», «madera» en la voz y la lista, «LM» en lo corto). Las usan `lugarHTML`, la voz de la tanda, el informe, `nombreEntrepano`, `lugarCorto`, «Fuera de lugar» y `lugarK`. `esFijo(k)`: 7-4 y todo el librero no se reacomodan.
 - Se quitaron los textos fijos «Anaquel ${a}» / «A${a}» repetidos en 6 lugares.
 - Registro: scripts `paso1_registro.py` y `paso2_reacomodo.py` (fuera del repositorio) cambian la ubicación de los 102 títulos, mueven sus renglones al final de «Acomodo por anaquel» (los demás conservan N.º) y rehacen «Reacomodo 18-12-2026» con este mismo cálculo. Prueba con el Registro 2026-12-19_e: el plan de v29.5 reproducía la hoja con 0 diferencias en 2,014 libros; con v29.6 el Anaquel 4 queda en 81, 84, 82 y 82 ejemplares en el estante.
+- Datos: Registro 2026-12-29_a (29/12/2026). Hoja «Reacomodo 18-12-2026» rehecha con este mismo cálculo.

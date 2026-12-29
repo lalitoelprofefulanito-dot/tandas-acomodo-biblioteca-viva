@@ -1,6 +1,6 @@
 # Traspaso · Tandas de acomodo
 
-**Estado al 18/12/2026: v29 publicada.** Datos del Registro 2026-12-18_b, con 2,014 libros. La batería pasa.
+**Estado al 29/12/2026: v29.6 publicada.** Datos del Registro 2026-12-29_a, con 2,014 libros. La batería pasa.
 
 ## Qué se hizo en v28
 - La identificación tolera una palabra mal oída y las pausas a la mitad de un título (`reunirTitulos`).
@@ -62,7 +62,7 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_d.xlsx. Se cruzó el
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_e.xlsx. Reacomodo propuesto: Libros del Rincón del Anaquel 4 (449 ejemplares) en sus entrepaños 1 a 3, por color SEP (≈150 por entrepaño); los demás 24 entrepaños, de 83 a 89 ejemplares; Anaquel 7 entrepaño 4 fijo. Se entregó PDF de etiquetas de color 2 × 4 cm (64 hojas, 3,032 etiquetas). Folios y «Ubicación» sin cambio.
 
 
-## 18/12/2026 · v29.5 (vigente)
+## 18/12/2026 · v29.5
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicación del día: TODOS los Libros del Rincón (689 títulos, 842 ejemplares) en el Anaquel 4 completo, por color SEP; solo cuentan los 467 que estarán en el estante (≈117 por entrepaño); los de aula no ocupan lugar este ciclo. Lo demás ≈73 por entrepaño en anaqueles 1-3 y 5-7; Anaquel 7 entrepaño 4 fijo. Etiquetas vigentes: Etiquetas_color_lomo_1.5x4cm_2026-12-18.pdf.
 
 
@@ -70,5 +70,5 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicac
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-21_a.xlsx (sustituye a 2026-12-19_b). Entraron las reseñas y datos faltantes del 22/12 (407 cambios en 285 libros). En la app cambian 10 títulos (p. ej. BV-1547 «Pateando lunas», antes «Patinando lunas»; BV-1521 «Frisco, con F de fuego»; BV-0164 «¡Saaalud! Hablemos de influenza») y 36 autores, y «lo que le falta» de 190 libros. También entran los datos del 19/12 (Registro 2026-12-19_b), que no se habían pasado a la app. 2014 libros (2007 con portada). Batería: pasa. Préstamos y Rondas Lectoras: pendientes de regenerarse desde la otra cuenta (esta no tiene acceso a esos repositorios).
 
 
-## 24/12/2026 · v29.6 (código listo; falta regenerar datos)
-Librero de madera, entrepaño 3, para los 102 Libros del Rincón de 1986 (140 ejemplares); no se reacomoda. Código probado con el Registro 2026-12-19_e: batería pasa, la voz dice «madera, 3». Falta: correr los scripts del Registro sobre el Registro vigente (2026-12-21_a o el más nuevo) y regenerar la app con `generar_app.py`. Eduardo pasará al librero, el primer día de clases, los 17 que dictó y bajará los del entrepaño 2.
+## 29/12/2026 · v29.6 (vigente)
+Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-29_a.xlsx (reúne 2026-12-19_e, 2026-12-21_a, las devoluciones del 17/12 y el librero de madera; sustituye a todos los anteriores). Librero de madera, entrepaño 3, para los 102 Libros del Rincón de 1986 (140 ejemplares); no se reacomoda y la voz dice «madera, 3». Cambian datos de 382 libros; las portadas quedan igual. Anaquel 4: 81, 84, 82 y 82 ejemplares en el estante. 2,014 libros (2,007 con portada). Batería: pasa. Falta en el estante: Eduardo pasará al librero, el primer día de clases, los 17 que ya dictó y bajará los del entrepaño 2.
