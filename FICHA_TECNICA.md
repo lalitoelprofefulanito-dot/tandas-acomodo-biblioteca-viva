@@ -106,3 +106,11 @@
 - `rincon4` (campo 17) = todo libro con procedencia «Libros del Rincón», salvo el Anaquel 7, entrepaño 4 (fijo).
 - `planReacomodo()`: el Rincón va a 4-1…4-4 por `ordenColor`, repartido por los ejemplares que estarán en el estante (`cantidad - enAula(b)`); lo demás se reparte en 1-1…3-4 y 5-1…7-3 con `cantidad`. `partirParejo` acepta una función de peso.
 - Datos: Registro 2026-12-18_f. Plan idéntico al del Registro (0 diferencias en 2,014 libros).
+
+
+## v29.6 (24/12/2026) — Librero de madera (Libros del Rincón de 1986)
+- Decisión de Eduardo: los Libros del Rincón de 1986 van juntos en el librero de madera que está al costado del Anaquel 7, entrepaño 3 (a la altura de los niños), y no se reacomodan.
+- `generar_app.py`: `PATRON_UBICACION` acepta «Librero de madera / Entrepaño N»; ese lugar se guarda como anaquel 8 (`LUGAR_MADERA`). `rincon4` = 0 para el librero.
+- `index.html`: `nombreAnaquel`, `anaquelDicho` y `siglaAnaquel` son las únicas funciones que nombran un lugar («Librero de madera», «madera» en la voz y la lista, «LM» en lo corto). Las usan `lugarHTML`, la voz de la tanda, el informe, `nombreEntrepano`, `lugarCorto`, «Fuera de lugar» y `lugarK`. `esFijo(k)`: 7-4 y todo el librero no se reacomodan.
+- Se quitaron los textos fijos «Anaquel ${a}» / «A${a}» repetidos en 6 lugares.
+- Registro: scripts `paso1_registro.py` y `paso2_reacomodo.py` (fuera del repositorio) cambian la ubicación de los 102 títulos, mueven sus renglones al final de «Acomodo por anaquel» (los demás conservan N.º) y rehacen «Reacomodo 18-12-2026» con este mismo cálculo. Prueba con el Registro 2026-12-19_e: el plan de v29.5 reproducía la hoja con 0 diferencias en 2,014 libros; con v29.6 el Anaquel 4 queda en 81, 84, 82 y 82 ejemplares en el estante.

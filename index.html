@@ -1717,6 +1717,12 @@ const LIBROS = ACERVO.map(([id, titulo, autor, cantidad, anaquel, entrepano, ord
   return {id, titulo, autor, subserie, cantidad, anaquel, entrepano, orden, donde, portada, tipologia, categoria, estadoF, situacion, faltan, isbn, rincon4: !!rincon4, visto: !!visto, clave: lista.join(' '), unicas: new Set(lista), peso: 0};
 });
 const POR_ID = new Map(LIBROS.map(b => [b.id, b]));
+/* v29.6 (24/12/2026): el librero de madera, al costado del Anaquel 7, guarda los Libros del Rincón de 1986.
+   En los datos es el lugar 8; estas tres funciones son las únicas que deciden cómo se nombra cada lugar. */
+const LUGAR_MADERA = 8;
+const nombreAnaquel = a => +a === LUGAR_MADERA ? 'Librero de madera' : `Anaquel ${a}`;
+const anaquelDicho = a => +a === LUGAR_MADERA ? 'madera' : String(a);   // lo que dice la voz y la lista corta
+const siglaAnaquel = a => +a === LUGAR_MADERA ? 'LM' : `A${a}`;
 const POSICION = new Map(LIBROS.map((b, i) => [b.id, i]));
 const VOCABULARIO = new Map();   // palabra → {fon, libros: [posiciones], peso}
 LIBROS.forEach((b, i) => b.unicas.forEach(p => {
@@ -2160,7 +2166,7 @@ document.addEventListener('error', e => {
   aviso.textContent = 'Portada sin descargar';
   img.replaceWith(aviso);
 }, true);
-const lugarHTML = b => `<p class="donde">${esc(b.titulo)} <span>— ${b.anaquel} — ${b.entrepano}</span></p>`;
+const lugarHTML = b => `<p class="donde">${esc(b.titulo)} <span>— ${anaquelDicho(b.anaquel)} — ${b.entrepano}</span></p>`;
 const datosHTML = b => `<p class="datos">${b.id}${b.autor ? ' · ' + esc(b.autor) : ''}${b.cantidad > 1 ? ` · <b>${b.cantidad} ejemplares</b>` : ''}</p>`;
 
 /* ───────────── Buscador con autocompletado ───────────── */
@@ -2682,7 +2688,7 @@ function textoHablado(f) {
   if (f.estado === 'no') return `No encontrado en el Registro: ${f.dicho}.`;
   const b = POR_ID.get(f.id);
   if (!b) return '';
-  const lugar = `${b.anaquel}, ${b.entrepano}.`, alerta = avisoDeLugar(b);
+  const lugar = `${anaquelDicho(b.anaquel)}, ${b.entrepano}.`, alerta = avisoDeLugar(b);
   const titulo = /[.!?]$/.test(b.titulo) ? b.titulo : b.titulo + '.';
   const frase = (ajustes.lugarPrimero ? `${lugar} ${titulo}` : `${titulo} ${lugar}`) + (alerta ? ` Atención: ${alerta}.` : '');
   return frase.replace(/\b([1-6])\.?\s?[°º]/g, (_, grado) => ORDINALES[grado]);   // «5.° A» → «quinto A»
@@ -2807,7 +2813,7 @@ function informe() {
     t.filas.forEach(f => {
       const b = f.estado === 'ok' ? POR_ID.get(f.id) : null;
       if (f.estado !== 'ok') return perdidos.push(`«${f.dicho}» · ${fechaHora(t.fin)}`);
-      const lugar = b ? `${b.anaquel}-${b.entrepano}` : 'folio fuera del Registro actual';
+      const lugar = b ? `${anaquelDicho(b.anaquel)}-${b.entrepano}` : 'folio fuera del Registro actual';
       const renglon = `${f.id} · ${lugar}${copiasDe(f) > 1 ? ` · ${copiasDe(f)} copias` : ''} · ${fechaHora(t.fin)} · dictado: «${f.dicho}»`;
       (f.ubicado ? ubicados : sinAcomodar).push(renglon);
       if (f.ubicado) folios.add(f.id);
@@ -3057,8 +3063,8 @@ const guardarAjustes = () => guardar('bv-tandas-ajustes', ajustes);
 const hoy = () => new Date().toDateString();
 const deHoy = t => new Date(t.inicio).toDateString() === hoy();
 const claveEntrepano = b => `${b.anaquel}-${b.entrepano}`;
-const nombreEntrepano = k => { const [a, e] = k.split('-'); return `Anaquel ${a} · Entrepaño ${e}`; };
-const lugarCorto = b => `A${b.anaquel} · E${b.entrepano} · N.º ${b.orden < 9999 ? b.orden : '—'}`;
+const nombreEntrepano = k => { const [a, e] = k.split('-'); return `${nombreAnaquel(a)} · Entrepaño ${e}`; };
+const lugarCorto = b => `${siglaAnaquel(b.anaquel)} · E${b.entrepano} · N.º ${b.orden < 9999 ? b.orden : '—'}`;
 const ENTREPANOS = [...new Set(LIBROS.map(claveEntrepano))].sort((x, y) => { const [a, b] = x.split('-').map(Number), [c, d] = y.split('-').map(Number); return a - c || b - d; });
 const librosDe = k => LIBROS.filter(b => claveEntrepano(b) === k).sort((x, y) => x.orden - y.orden || x.id.localeCompare(y.id));
 // Ejemplares que el Registro dice que no están en el estante (aula, préstamo, tendedero).
@@ -3158,7 +3164,7 @@ function anunciarFueraDeLugar(t) {
   const fuera = t.filas.filter(f => f.fuera).map(f => POR_ID.get(f.id)).filter(Boolean);
   if (!fuera.length) { if (t.modo === 'fuera') hablar('Ningún libro fuera de lugar.'); return; }
   avisar(`${fuera.length} ${fuera.length === 1 ? 'libro va' : 'libros van'} en otro entrepaño.`);
-  if (t.modo === 'fuera') hablar(`${fuera.length} fuera de lugar. ` + fuera.map(b => `${b.titulo}: va en anaquel ${b.anaquel}, entrepaño ${b.entrepano}, número ${b.orden}.`).join(' '));
+  if (t.modo === 'fuera') hablar(`${fuera.length} fuera de lugar. ` + fuera.map(b => `${b.titulo}: va en ${nombreAnaquel(b.anaquel).toLowerCase()}, entrepaño ${b.entrepano}, número ${b.orden}.`).join(' '));
 }
 function hablar(texto) {
   if (!sintesis) return;
@@ -3171,7 +3177,7 @@ function hablar(texto) {
 function extrasModo(tanda, f, b) {
   const modo = tanda.modo || ajustes.modo, c = MODO(modo).c, n = tanda.filas.indexOf(f);
   let h = '';
-  if (f.fuera) h += `<p class="franja" style="--c:#88262b">⚠ Fuera de lugar: este va en Anaquel ${b.anaquel}, entrepaño ${b.entrepano}, N.º ${b.orden < 9999 ? b.orden : '—'}</p>`;
+  if (f.fuera) h += `<p class="franja" style="--c:#88262b">⚠ Fuera de lugar: este va en ${nombreAnaquel(b.anaquel)}, entrepaño ${b.entrepano}, N.º ${b.orden < 9999 ? b.orden : '—'}</p>`;
   if (modo === 'devolucion') {
     h += `<span class="chip-lugar" style="--c:${c}">↩ Vuelve a ${lugarCorto(b)}</span>`;
     if (!b.donde) h += `<p class="franja" style="--c:${c}">No figuraba como prestado ni en el tendedero: revisar en el Registro.</p>`;
@@ -3350,6 +3356,7 @@ function huecos(k) {
    Anaquel 7, entrepaño 4 (materiales delgados), se queda como está. Mismo cálculo que la hoja «Reacomodo 18-12-2026». */
 const ANAQUEL_RINCON = 4;
 const ENTREPANOS_FIJOS = new Set(['7-4']);
+const esFijo = k => ENTREPANOS_FIJOS.has(k) || +k.split('-')[0] === LUGAR_MADERA;   // v29.6: el librero de madera tampoco se reacomoda
 const ENTREPANOS_RINCON = ['4-1', '4-2', '4-3', '4-4'];
 // Ejemplares que hoy están en una Biblioteca de Aula según «Dónde está hoy».
 function enAula(b) {
@@ -3370,11 +3377,11 @@ function partirParejo(L, n, peso = b => b.cantidad) {
   return out;
 }
 function planReacomodo() {
-  const enRincon = b => b.rincon4, fijo = b => ENTREPANOS_FIJOS.has(claveEntrepano(b)) && !enRincon(b);
+  const enRincon = b => b.rincon4, fijo = b => esFijo(claveEntrepano(b)) && !enRincon(b);
   const G4 = LIBROS.filter(enRincon).sort((x, y) => ordenColor(x) - ordenColor(y) || ordenActual(x, y));
   const RESTO = LIBROS.filter(b => !enRincon(b) && !fijo(b)).sort(ordenActual);
   const lugaresResto = [1, 2, 3, 4, 5, 6, 7].flatMap(a => [1, 2, 3, 4].map(e => `${a}-${e}`))
-    .filter(k => !ENTREPANOS_FIJOS.has(k) && !ENTREPANOS_RINCON.includes(k));
+    .filter(k => !esFijo(k) && !ENTREPANOS_RINCON.includes(k));
   const plan = new Map();
   [[RESTO, lugaresResto, b => b.cantidad], [G4, ENTREPANOS_RINCON, b => b.cantidad - enAula(b)]].forEach(([L, lugares, peso]) =>
     partirParejo(L, lugares.length, peso).forEach((parte, i) => parte.forEach((b, n) => plan.set(b.id, {k: lugares[i], n: n + 1}))));
@@ -3396,12 +3403,12 @@ function cargas() {
     const sale = {}, entra = {};
     antes.forEach(b => { const d = plan.get(b.id).k; if (d !== k) { const m = movimientoDe(b, d) + '|' + d; sale[m] = (sale[m] || 0) + 1; } });
     despues.forEach(b => { const o = claveEntrepano(b); if (o !== k) entra[o] = (entra[o] || 0) + 1; });
-    return {k, hoy: antes.reduce((t, b) => t + b.cantidad, 0), propuesto: despues.reduce((t, b) => t + b.cantidad - (ENTREPANOS_RINCON.includes(k) ? enAula(b) : 0), 0), titulos: despues.length, sale, entra, fijo: ENTREPANOS_FIJOS.has(k)};
+    return {k, hoy: antes.reduce((t, b) => t + b.cantidad, 0), propuesto: despues.reduce((t, b) => t + b.cantidad - (ENTREPANOS_RINCON.includes(k) ? enAula(b) : 0), 0), titulos: despues.length, sale, entra, fijo: esFijo(k)};
   });
 }
-const lugarK = k => { const [a, e] = k.split('-'); return `A${a} · E${e}`; };
+const lugarK = k => { const [a, e] = k.split('-'); return `${siglaAnaquel(a)} · E${e}`; };
 function textoSale(c) {
-  if (c.fijo) return 'Se queda como está (Hemeroteca, Vertical e Institucional)';
+  if (c.fijo) return +c.k.split('-')[0] === LUGAR_MADERA ? 'Se queda como está (Libros del Rincón de 1986)' : 'Se queda como está (Hemeroteca, Vertical e Institucional)';
   return Object.entries(c.sale).map(([m, n]) => { const [mov, d] = m.split('|');
     const t = mov.startsWith('Va al') ? `${n === 1 ? 'va' : 'van'} al Anaquel 4 (Libros del Rincón)` : mov.startsWith('Sale') ? `${n === 1 ? 'sale' : 'salen'} del Anaquel 4 porque no ${n === 1 ? 'es' : 'son'} del Rincón` : mov.replace('Se recorre', n === 1 ? 'se recorre' : 'se recorren');
     return `${n} ${t} (${lugarK(d)})`; }).join('; ') || 'Nada';
@@ -3435,7 +3442,7 @@ function pintarPanel() {
     }
   } else if (m.id === 'carga') {
     const C = cargas(), movs = propuestaReacomodo();
-    h = `<p><b>Todos los Libros del Rincón</b> van en el <b>Anaquel 4</b> (entrepaños 1 a 4), ordenados por el color de su categoría SEP (decisión del 18/12/2026). En ese anaquel solo se cuentan los ejemplares que estarán en el estante: los que hoy están en las Bibliotecas de Aula no ocupan lugar este ciclo. Los demás entrepaños se emparejan en su orden actual, contando el espacio de sus libros en aula. Solo el Anaquel 7, entrepaño 4, se queda como está. Los folios no cambian.</p>`
+    h = `<p><b>Todos los Libros del Rincón</b> van en el <b>Anaquel 4</b> (entrepaños 1 a 4), ordenados por el color de su categoría SEP (decisión del 18/12/2026). En ese anaquel solo se cuentan los ejemplares que estarán en el estante: los que hoy están en las Bibliotecas de Aula no ocupan lugar este ciclo. Los demás entrepaños se emparejan en su orden actual, contando el espacio de sus libros en aula. Se quedan como están el Anaquel 7, entrepaño 4, y el librero de madera (Libros del Rincón de 1986, decisión del 24/12/2026). Los folios no cambian.</p>`
       + C.map(c => `<details class="mas-opciones"><summary>${nombreEntrepano(c.k)} · ${c.hoy} → ${c.propuesto} ejemplares${ENTREPANOS_RINCON.includes(c.k) ? ' en el estante' : ''}</summary>
           <p><b>Sale:</b> ${esc(textoSale(c))}</p><p><b>Entra:</b> ${esc(textoEntra(c))}</p>
           ${c.fijo ? '' : `<ol>${movs.filter(x => x.de === c.k || x.a === c.k).map(x => `<li class="nota">${x.b.id} · ${esc(x.b.titulo)}: ${lugarK(x.de)} → ${lugarK(x.a)}, N.º ${x.n}</li>`).join('')}</ol>`}</details>`).join('')

@@ -42,7 +42,7 @@ LADO_MAXIMO = 420
 CALIDAD_JPEG = 72
 MARCA_INICIO = "/*DATOS-INICIO*/"
 MARCA_FIN = "/*DATOS-FIN*/"
-VERSION_APP = "v29.5"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
+VERSION_APP = "v29.6"  # cambia cuando cambia el código de index.html, para que los celulares renueven su copia
 
 NS_HOJA = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL_DOC = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -59,7 +59,9 @@ OPCIONALES_REGISTRO = {"procedencia": ("Procedencia",), "tipologia": ("Tipologí
 COLUMNAS_PENDIENTES = {"id": ("ID",), "autor": ("Autor",), "editorial": ("Editorial",), "anio": ("Año",), "resena": ("Reseña",)}
 COLUMNAS_ACOMODO = {"orden": ("Orden",), "id": ("ID",), "donde": ("Dónde está hoy",)}
 PATRON_ID = re.compile(r"BV-\d{4}")
-PATRON_UBICACION = re.compile(r"Anaquel\s*(\d+)\s*/\s*Entrepaño\s*(\d+)")
+# v29.6 (24/12/2026): «Librero de madera / Entrepaño N» (Libros del Rincón de 1986) es el lugar 8 de la app.
+PATRON_UBICACION = re.compile(r"(?:Anaquel\s*(\d+)|Librero de madera)\s*/\s*Entrepaño\s*(\d+)", re.IGNORECASE)
+LUGAR_MADERA = 8
 
 
 def texto(valor):
@@ -117,7 +119,7 @@ def leer_registro(libro):
         filas[numero] = {
             "id": folio, "titulo": titulo, "autor": re.sub(r"\s+", " ", texto(fila[col['autor']])),
             "subserie": "" if subserie.lower() == "sin registro" else subserie,
-            "cantidad": cantidad, "anaquel": int(lugar.group(1)), "entrepano": int(lugar.group(2)),
+            "cantidad": cantidad, "anaquel": int(lugar.group(1)) if lugar.group(1) else LUGAR_MADERA, "entrepano": int(lugar.group(2)),
             "tipologia": dato(fila, "tipologia"), "categoria": dato(fila, "categoria"), "estado": dato(fila, "estado"),
             "situacion": texto(fila[col['situacion']]), "isbn": dato(fila, "isbn13") or dato(fila, "isbn10"),
             "rincon": "rincón" in dato(fila, "procedencia").lower(),
@@ -305,7 +307,7 @@ def main():
                        datos["tipologia"], datos["categoria"], datos["estado"], datos["situacion"],
                        pendientes.get(datos["id"], ""), datos["isbn"],
                        # Anaquel 4 de los Libros del Rincón (1 = le pertenece; decisión del 18/12/2026)
-                       1 if datos["rincon"] and (datos["anaquel"], datos["entrepano"]) != (7, 4) else 0,   # desde v29.5: todos los Libros del Rincón (menos el Anaquel 7, entrepaño 4, que no se toca)
+                       1 if datos["rincon"] and (datos["anaquel"], datos["entrepano"]) != (7, 4) and datos["anaquel"] != LUGAR_MADERA else 0,   # desde v29.5: todos los Libros del Rincón (menos el Anaquel 7, entrepaño 4, y, desde v29.6, el librero de madera)
                        # desde v29.3: 1 = ya tiene ✓ en «Acomodo por anaquel» (colocado o dictado en una tanda)
                        visto])
     acervo.sort(key=lambda libro_: libro_[0])

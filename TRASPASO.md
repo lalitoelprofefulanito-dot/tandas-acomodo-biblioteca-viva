@@ -68,3 +68,7 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicac
 
 ## 21/12/2026 · datos del Registro 2026-12-21_a (v29.5, sin cambios de código)
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-21_a.xlsx (sustituye a 2026-12-19_b). Entraron las reseñas y datos faltantes del 22/12 (407 cambios en 285 libros). En la app cambian 10 títulos (p. ej. BV-1547 «Pateando lunas», antes «Patinando lunas»; BV-1521 «Frisco, con F de fuego»; BV-0164 «¡Saaalud! Hablemos de influenza») y 36 autores, y «lo que le falta» de 190 libros. También entran los datos del 19/12 (Registro 2026-12-19_b), que no se habían pasado a la app. 2014 libros (2007 con portada). Batería: pasa. Préstamos y Rondas Lectoras: pendientes de regenerarse desde la otra cuenta (esta no tiene acceso a esos repositorios).
+
+
+## 24/12/2026 · v29.6 (código listo; falta regenerar datos)
+Librero de madera, entrepaño 3, para los 102 Libros del Rincón de 1986 (140 ejemplares); no se reacomoda. Código probado con el Registro 2026-12-19_e: batería pasa, la voz dice «madera, 3». Falta: correr los scripts del Registro sobre el Registro vigente (2026-12-21_a o el más nuevo) y regenerar la app con `generar_app.py`. Eduardo pasará al librero, el primer día de clases, los 17 que dictó y bajará los del entrepaño 2.
