@@ -1,6 +1,6 @@
 # Traspaso · Tandas de acomodo
 
-**Estado al 29/12/2026: v29.6 publicada.** Datos del Registro 2026-12-29_a, con 2,014 libros. La batería pasa.
+**Estado al 29/12/2026: v29.7 publicada.** Datos del Registro 2026-12-29_d, con 2,014 libros. La batería pasa.
 
 ## Qué se hizo en v28
 - La identificación tolera una palabra mal oída y las pausas a la mitad de un título (`reunirTitulos`).
@@ -70,5 +70,9 @@ Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-18_f.xlsx. 3.ª indicac
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-21_a.xlsx (sustituye a 2026-12-19_b). Entraron las reseñas y datos faltantes del 22/12 (407 cambios en 285 libros). En la app cambian 10 títulos (p. ej. BV-1547 «Pateando lunas», antes «Patinando lunas»; BV-1521 «Frisco, con F de fuego»; BV-0164 «¡Saaalud! Hablemos de influenza») y 36 autores, y «lo que le falta» de 190 libros. También entran los datos del 19/12 (Registro 2026-12-19_b), que no se habían pasado a la app. 2014 libros (2007 con portada). Batería: pasa. Préstamos y Rondas Lectoras: pendientes de regenerarse desde la otra cuenta (esta no tiene acceso a esos repositorios).
 
 
-## 29/12/2026 · v29.6 (vigente)
+## 29/12/2026 · v29.6
 Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-29_a.xlsx (reúne 2026-12-19_e, 2026-12-21_a, las devoluciones del 17/12 y el librero de madera; sustituye a todos los anteriores). Librero de madera, entrepaño 3, para los 102 Libros del Rincón de 1986 (140 ejemplares); no se reacomoda y la voz dice «madera, 3». Cambian datos de 382 libros; las portadas quedan igual. Anaquel 4: 81, 84, 82 y 82 ejemplares en el estante. 2,014 libros (2,007 con portada). Batería: pasa. Falta en el estante: Eduardo pasará al librero, el primer día de clases, los 17 que ya dictó y bajará los del entrepaño 2.
+
+
+## 29/12/2026 · v29.7 (vigente)
+Registro vigente: Registro_Acervo_BibliotecaViva_2026-12-29_d.xlsx (sustituye al 2026-12-29_a). Cambian las 2,007 portadas: recortadas, derechas, del mismo tamaño y sin datos personales ni de la escuela. Los datos de los libros y el código de la app quedan igual; solo sube la versión para que los celulares renueven su copia. Las portadas anteriores se retiraron también del historial del repositorio: los identificadores de los cambios anteriores a esta fecha ya no son los mismos. Batería: pasa.
